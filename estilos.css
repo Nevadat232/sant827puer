@@ -77,6 +77,19 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:8;bac
 #panel .pie button:active{opacity:1}
 @media (hover:hover){#panel .pie button:hover{opacity:1}}
 
+/* ---- Entrada, sala y admin ---- */
+[hidden]{display:none!important}
+#panel button:disabled{opacity:.35;pointer-events:none}
+#panel input.clave{text-transform:none;letter-spacing:.1em}
+#panel .jugadores{display:flex;gap:26px;margin:4px 0 8px;font-size:25px}
+#panel .jugadores span{display:flex;align-items:center;gap:9px;opacity:.5}
+#panel .jugadores i{width:12px;height:12px;border:2px solid var(--verde)}
+#panel .jugadores .si{opacity:1}
+#panel .jugadores .si i{background:var(--verde);box-shadow:0 0 8px var(--verde)}
+#panel .mandos small{margin-top:8px}
+#panel .sinsenal .est i{opacity:.25}
+#panel .sinsenal .est{animation:cursor 1s steps(1) infinite}
+
 /* ---- Pantallas anchas (PC, tablet o celular acostado): el teléfono va al lado ---- */
 @media (min-aspect-ratio:1/1){
   #panel{left:auto;right:max(24px,env(safe-area-inset-right));top:0;bottom:0;margin:auto 0;width:min(430px,44vw);height:fit-content;
