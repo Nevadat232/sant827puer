@@ -537,6 +537,7 @@ function parpadear(t){
 // =====================================================================
 //  JUEGO: cambia aquí los textos, códigos y regalos
 //  punto: 0 = abajo, 1 = medio, 2 = arriba
+//  admin: true = los jugadores esperan y solo el admin puede continuar
 // =====================================================================
 const PASOS = [
   { punto:0, boton:'Iniciar', titulo:'Una noche terrible',
@@ -545,28 +546,28 @@ const PASOS = [
     texto:'Las luces de la casa parpadean. Algo se mueve en la oscuridad. Quédense quietos y esperen.' },
   { punto:0, senal:'primera', titulo:'Misión 1: la carta rota',
     texto:'Se encendió una luz. Vayan a la primera habitación, busquen los 6 trozos de la carta y ármenla.', codigo:'NOCHE' },
-  { punto:0, boton:'Seguir', titulo:'* Ganaron el regalo 1',
+  { punto:0, admin:true, titulo:'* Ganaron el regalo 1',
     texto:'La carta estaba manchada de nieve y marcada con una pezuña. Junto al cuerpo de Santa había huellas de pezuñas. Primer sospechoso: Rodolfo.',
     descubre:'Rodolfo' },
   { punto:1, senal:'cocina', titulo:'Misión 2: la cena envenenada',
     texto:'Se encendió la cocina. Uno, con los ojos vendados, huele o prueba 3 cosas y el otro anota. Las iniciales forman una palabra.', codigo:'PAN' },
-  { punto:1, boton:'Seguir', titulo:'* Ganaron el regalo 2',
+  { punto:1, admin:true, titulo:'* Ganaron el regalo 2',
     texto:'Hay charcos de agua por toda la cocina. Segundo sospechoso: el Muñeco de Nieve. Pero las huellas de pezuñas eran de un molde de plástico: Rodolfo es inocente.',
     descubre:'Muñeco de Nieve', descarta:'Rodolfo' },
   { punto:2, senal:'bano', titulo:'Misión 3: el mensaje en el espejo',
     texto:'Vayan al baño. Busquen una nota escrita al revés y léanla con el espejo.', codigo:'NIEVE' },
-  { punto:2, boton:'Ir al patio', titulo:'* Ganaron el regalo 3',
+  { punto:2, admin:true, titulo:'* Ganaron el regalo 3',
     texto:'La nota la escribió alguien pequeño, con letra de duende. Tercer sospechoso: el Duende Chispa. Además, el culpable se calentó junto a la chimenea: el Muñeco de Nieve se habría derretido.',
     descubre:'Duende Chispa', descarta:'Muñeco de Nieve' },
   { punto:2, senal:'patio', titulo:'La escena del crimen',
     texto:'En el patio hay un delantal de cocina manchado, con un nombre bordado: Señora Claus. Último sospechoso. La nota estaba en un estante que un duende no alcanza: Chispa es inocente. ¿Quién mató a Santa?',
     descubre:'Señora Claus', descarta:'Duende Chispa',
     opciones:['Rodolfo','Duende Chispa','Muñeco de Nieve','Señora Claus'], culpable:'Señora Claus' },
-  { punto:-1, boton:'Jugar otra vez', titulo:'* ¡Caso resuelto!',
+  { punto:-1, admin:true, titulo:'* ¡Caso resuelto!',
     texto:'Fue la Señora Claus. Quería quedarse con todos los regalos de la Navidad. Ganaron el gran regalo final.' },
 ];
 
-let paso = 0, puntoActivo = 0, temporizador = 0;
+let paso = -1, puntoActivo = 0;               // paso -1 = sala de espera
 
 // Marco dorado que señala adónde ir
 const senales = {};
@@ -608,21 +609,186 @@ function escribir(e, texto, token, vel=22){
 }
 const pausa = ms => new Promise(r => setTimeout(r, saltar ? 0 : ms));
 panel.addEventListener('pointerdown', () => { saltar = true; });   // tocar la pantalla acelera el texto
-function ir(n){ paso = n; mostrar(); }
+
+// =====================================================================
+//  PARTIDA EN LÍNEA: el admin crea la partida y manda; los jugadores se unen
+// =====================================================================
+const CLAVE_ADMIN = '2853abdf1d11bf8de56697ce11bd5f48e698683bcc5295d50bd1fc3c8681d345';   // huella SHA-256 de la contraseña
+const NOMBRES = ['Yael','Benja'];
+const LUGARES = {primera:'primera habitación', cocina:'cocina', bano:'baño', patio:'patio', habitaciones:'habitaciones'};
+const nuevoId = () => Math.random().toString(36).slice(2,10);
+let miId = nuevoId();
+try { miId = sessionStorage.santaId ||= miId; } catch(e) {}   // al recargar, el jugador recupera su lugar
+
+let rol = null, miNombre = null, pantalla = 'inicio', red = null;
+let turno = 0, version = 0;                    // identifican la partida y su último cambio
+let lugares = {Yael:null, Benja:null};         // quién ocupa a cada personaje
+let visto = {Yael:0, Benja:0};                 // última señal de cada jugador (la lleva el admin)
+let vivos = {Yael:false, Benja:false};
+let vistoAdmin = 0, ultimoEnvio = 0, pedido = null, rescate = null, actividad = '';
+
+const estado = () => ({t:'estado', de:miId, turno, version, paso, lugares, vivos});
+function difundir(){ ultimoEnvio = Date.now(); red?.enviar(estado()); }
+function saludar(){ ultimoEnvio = Date.now(); red?.enviar({t:'aqui', de:miId, nombre:miNombre, turno, paso}); }
+const hayAdmin = () => Date.now() - vistoAdmin < 12000;
+const unido = () => rol === 'admin' || (miNombre && lugares[miNombre] === miId);
+
+// Solo el admin cambia el paso; el jugador se lo pide hasta que se confirme
+function ir(n){
+  if(rol === 'admin'){ paso = n; version++; actividad = ''; difundir(); mostrar(); }
+  else { pedido = {t:'avanzar', de:miId, nombre:miNombre, turno, paso}; red.enviar(pedido); }
+}
+function avisarAdmin(t, valor){ if(rol === 'jugador') red.enviar({t, de:miId, nombre:miNombre, paso, valor}); }
+
+function recibir(m){
+  if(m.de === miId) return;
+  const nombre = NOMBRES.includes(m.nombre) ? m.nombre : null;
+  const pasoOk = Number.isInteger(m.paso) && m.paso >= -1 && m.paso < PASOS.length;
+  if(m.t === 'estado' && pasoOk && m.lugares && m.vivos){
+    if(rescate){ rescate.turno = Math.max(rescate.turno, m.turno); rescate.paso = m.paso; return; }
+    if(rol === 'admin'){ if(m.turno > turno){ rol = null; pantalla = 'inicio'; paso = -1; mostrar(); } return; }   // entró otro admin
+    if(rol !== 'jugador' || m.turno < turno || (m.turno === turno && m.version < version)) return;
+    vistoAdmin = Date.now();
+    const antes = [paso, unido()].join(), nuevo = m.version !== version || m.turno !== turno;
+    turno = m.turno; version = m.version; lugares = m.lugares; vivos = m.vivos;
+    if(miNombre && lugares[miNombre] && lugares[miNombre] !== miId) miNombre = null;   // el lugar es de otro
+    paso = m.paso;
+    if(pedido && pedido.paso !== paso) pedido = null;
+    if(nuevo && antes !== [paso, unido()].join()) mostrar(); else refrescar();
+    return;
+  }
+  if(m.t === 'aqui' && rescate){ if(pasoOk && nombre && m.turno >= rescate.turno){ rescate.turno = m.turno; rescate.paso = m.paso; } return; }
+  if(rol !== 'admin' || rescate) return;
+  if(m.t === 'aqui'){
+    let cambio = false;
+    if(nombre){
+      if(lugares[nombre] !== m.de && !(lugares[nombre] && vivos[nombre])){
+        for(const n of NOMBRES) if(lugares[n] === m.de) lugares[n] = null;
+        lugares[nombre] = m.de; cambio = true;
+      }
+      if(lugares[nombre] === m.de){ visto[nombre] = Date.now(); if(!vivos[nombre]){ vivos[nombre] = true; cambio = true; } }
+    }
+    if(cambio){ version++; refrescar(); }
+    if(cambio || !nombre || Date.now() - ultimoEnvio > 1500) difundir();
+    return;
+  }
+  if(!nombre || lugares[nombre] !== m.de) return;
+  if(m.t === 'chao'){ vivos[nombre] = false; version++; difundir(); refrescar(); return; }
+  if(m.paso !== paso) return;
+  const valor = String(m.valor ?? '').slice(0,20);
+  if(m.t === 'avanzar' && !PASOS[paso]?.admin && paso >= 0 && paso+1 < PASOS.length) return ir(paso+1);
+  if(m.t === 'escribe') actividad = valor ? `${nombre} escribe: ${valor}` : '';
+  if(m.t === 'fallo') actividad = `${nombre} falló: ${valor}`;
+  refrescar();
+}
+
+// Latido: mantiene a todos al día y detecta a quien se desconecta
+setInterval(() => {
+  if(!red || !rol) return;
+  if(rol === 'admin' && !rescate){
+    for(const n of NOMBRES) if(vivos[n] && Date.now() - visto[n] > 12000){ vivos[n] = false; version++; }
+    difundir();
+  } else if(rol === 'jugador'){ saludar(); if(pedido) red.enviar(pedido); }
+  refrescar();
+}, 2000);
+addEventListener('pagehide', () => { if(rol === 'jugador' && miNombre) avisarAdmin('chao'); });
+let bloqueo = null;                            // evita que el celular apague la pantalla durante la partida
+const mantenerPantalla = async () => { try { bloqueo = await navigator.wakeLock?.request('screen'); } catch(e) {} };
+document.addEventListener('visibilitychange', () => { if(document.hidden || !rol) return;
+  mantenerPantalla(); rol === 'admin' ? rescate || difundir() : saludar(); });
+
+async function conectar(){
+  mantenerPantalla();
+  if(!red) try { red = await crearRed(recibir); } catch(e) { red = null; return false; }
+  for(let i=0; i<60 && !red.conectado; i++) await new Promise(r => setTimeout(r,200));
+  return red.conectado;
+}
+async function entrarAdmin(){
+  rol = 'admin'; rescate = {turno:0, paso:-1}; pantalla = 'conectando'; mostrar();
+  if(!await conectar()){ rol = null; rescate = null; pantalla = 'sinred'; return mostrar(); }
+  await new Promise(r => setTimeout(r, 3500));   // si el admin recargó, retoma la partida que los jugadores siguen jugando
+  paso = rescate.paso; turno = Math.max(Date.now(), rescate.turno+1); version = 1; rescate = null;
+  lugares = {Yael:null, Benja:null}; vivos = {Yael:false, Benja:false}; actividad = '';
+  pantalla = 'juego'; difundir(); mostrar();
+}
+async function entrarJugador(){
+  rol = 'jugador'; miNombre = null; pantalla = 'conectando'; mostrar();
+  if(!await conectar()){ rol = null; pantalla = 'sinred'; return mostrar(); }
+  pantalla = 'juego'; saludar(); mostrar();
+}
+async function claveCorrecta(texto){
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texto.trim()));
+  return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2,'0')).join('') === CLAVE_ADMIN;
+}
+
+// ----- Pantallas antes de la partida -----
+let refrescar = () => {};                      // actualiza lo que cambia en vivo sin rehacer el panel
+function boton(padre, texto, clase, accion){
+  const b = el('button', clase, padre); b.type = 'button'; b.textContent = texto; b.onclick = accion; return b;
+}
+function ponerBarra(){
+  const barra = el('div','barra'); el('span','',barra).textContent = 'SANTA.EXE';
+  const est = el('span','est',barra); [4,7,10,13].forEach(h => el('i','',est).style.height = h+'px');
+  el('u','',el('b','bat',est)); return barra;
+}
+function listaJugadores(padre){
+  const caja = el('div','jugadores',padre);
+  return () => { caja.replaceChildren(); NOMBRES.forEach(n => {
+    const f = el('span', lugares[n] && vivos[n] ? 'si' : '', caja); el('i','',f); f.append(n); }); };
+}
+function mostrarSala(){
+  ++ficha; puntoActivo = 0; abiertas.clear(); Object.values(senales).forEach(g => g.visible = false);
+  panel.replaceChildren(); const barra = ponerBarra();
+  const titulo = el('h2'), poner = t => titulo.textContent = '> '+t;
+  const mandos = el('div','mandos'), pie = el('div','pie');
+  const volver = () => boton(pie,'Volver','',() => { rol = null; miNombre = null; pantalla = 'inicio'; mostrar(); });
+  refrescar = () => {};
+  if(pantalla === 'inicio'){
+    poner('Entrar'); const g = el('div','opciones',mandos);
+    boton(g,'Admin','',() => { pantalla = 'clave'; mostrar(); }); boton(g,'Jugador','',entrarJugador);
+  } else if(pantalla === 'clave'){
+    poner('Contraseña');
+    const f = el('div','fila',mandos), campo = el('input','clave',f), ok = boton(f,'Entrar','principal',() => probar());
+    campo.type = 'password'; campo.autocomplete = 'off'; campo.setAttribute('aria-label','Contraseña');
+    const aviso = el('p','aviso',mandos);
+    const probar = async () => { ok.disabled = true;
+      if(await claveCorrecta(campo.value)) return entrarAdmin();
+      ok.disabled = false; aviso.textContent = 'Contraseña incorrecta.';
+      mandos.classList.remove('error'); void mandos.offsetWidth; mandos.classList.add('error'); };
+    campo.addEventListener('keydown', e => { if(e.key === 'Enter') probar(); });
+    volver(); campo.focus();
+  } else if(pantalla === 'conectando') poner('Conectando...');
+  else if(pantalla === 'sinred'){ poner('Sin conexión'); volver(); }
+  else if(rol === 'jugador' && !unido()){
+    const g = el('div','opciones',mandos), bs = NOMBRES.map(n => boton(g,n,'',() => { miNombre = n; saludar(); refrescar(); }));
+    volver();
+    refrescar = () => { const hay = hayAdmin(); poner(hay ? '¿Quién eres?' : 'Esperando al admin...'); g.hidden = !hay;
+      NOMBRES.forEach((n,i) => bs[i].disabled = !!miNombre || !!(lugares[n] && lugares[n] !== miId && vivos[n])); };
+    refrescar();
+  } else {                                      // sala de espera: ya hay partida
+    poner(rol === 'admin' ? 'Partida creada' : 'Estás en la partida');
+    const pintar = listaJugadores(mandos);
+    const b = rol === 'admin' ? boton(mandos,'Iniciar partida','principal',() => ir(0)) : null;
+    const nota = el('small','',mandos);
+    refrescar = () => { pintar(); const listos = NOMBRES.every(n => lugares[n] && vivos[n]);
+      if(b) b.disabled = !listos;
+      nota.textContent = rol === 'jugador' && !hayAdmin() ? 'Sin señal del admin...' : listos ? (b ? '' : 'Esperando al admin...') : 'Esperando jugadores...';
+      barra.classList.toggle('sinsenal', !red?.conectado || (rol === 'jugador' && !hayAdmin())); };
+    refrescar();
+  }
+}
 
 function mostrar(){
-  const p = PASOS[paso], token = ++ficha; saltar = false;
+  if(pantalla !== 'juego' || paso < 0 || !unido()) return mostrarSala();
+  const p = PASOS[paso], token = ++ficha, esAdmin = rol === 'admin'; saltar = false;
   puntoActivo = p.punto;
   // Reconstruir el mapa según lo avanzado
   abiertas.clear();
   PASOS.slice(0,paso+1).forEach(x => x.senal && desbloquear(x.senal));
   Object.entries(senales).forEach(([nombre,g]) => g.visible = nombre === p.senal);
-  clearTimeout(temporizador);
   panel.replaceChildren();
 
-  const barra = el('div','barra'); el('span','',barra).textContent = 'SANTA.EXE';
-  const est = el('span','est',barra); [4,7,10,13].forEach(h => el('i','',est).style.height = h+'px');
-  el('u','',el('b','bat',est));
+  const barra = ponerBarra();
   const sosp = el('div','sosp'); sosp.append('SOSPECHOSOS: ');
   const vistos = PASOS.slice(0,paso+1), nombres = vistos.filter(x => x.descubre).map(x => x.descubre);
   if(!nombres.length) sosp.append('???');
@@ -634,22 +800,37 @@ function mostrar(){
   let aviso;
   const avisar = msg => { mandos.classList.remove('error'); void mandos.offsetWidth; mandos.classList.add('error'); escribir(aviso, msg, ficha, 14); };
 
-  if(p.admin) el('small','',mandos).textContent = 'Esperando...';
-  if(p.codigo){
+  if(p.admin && !esAdmin && paso+1 < PASOS.length) el('small','',mandos).textContent = 'Esperando...';
+  if(p.codigo && !esAdmin){
     const fila = el('div','fila',mandos), campo = el('input','',fila); campo.placeholder = '_____'; campo.setAttribute('aria-label','Código'); campo.maxLength = 12;
     campo.autocomplete = 'off'; campo.spellcheck = false; campo.setAttribute('autocapitalize','characters'); campo.enterKeyHint = 'go';
     const ok = el('button','principal',fila); ok.textContent = 'Comprobar';
-    const probar = () => campo.value.trim().toUpperCase() === p.codigo ? ir(paso+1) : avisar('Ese no es el código. Sigan buscando.');
-    ok.onclick = probar; campo.onkeydown = e => e.key==='Enter' && probar();
+    const probar = () => { const v = campo.value.trim().toUpperCase(); if(!v) return;
+      if(v === p.codigo) return ir(paso+1);
+      avisarAdmin('fallo', v); avisar('Ese no es el código. Sigan buscando.'); };
+    ok.onclick = probar; campo.addEventListener('keydown', e => { if(e.key === 'Enter') probar(); });
+    campo.addEventListener('input', () => avisarAdmin('escribe', campo.value.toUpperCase()));
   }
-  const grupo = p.opciones && el('div','opciones',mandos);
-  if(p.opciones) p.opciones.forEach(o => { const b = el('button','',grupo); b.textContent = o;
-    b.onclick = () => o === p.culpable ? ir(paso+1) : avisar('Esa acusación no coincide con las pistas.'); });
-  if(p.codigo || p.opciones) aviso = el('p','aviso',mandos);
-  if(p.boton){ const b = el('button','principal',mandos); b.textContent = p.boton; b.onclick = () => ir(paso+1 < PASOS.length ? paso+1 : 0); }
-  if(p.admin){ const b = el('button','suave',pie); b.textContent = 'Admin: continuar >>'; b.onclick = () => ir(paso+1); }   // luego lo controlará el admin
-  if(paso > 0){ const b = el('button','suave',pie); b.textContent = 'Reiniciar partida';
-    b.onclick = () => { if(b.dataset.seguro) return ir(0);         // pide un segundo toque para no perder la partida sin querer
+  const grupo = p.opciones && !esAdmin && el('div','opciones',mandos);
+  if(grupo) p.opciones.forEach(o => { const b = el('button','',grupo); b.textContent = o;
+    b.onclick = () => o === p.culpable ? ir(paso+1) : (avisarAdmin('fallo', o), avisar('Esa acusación no coincide con las pistas.')); });
+  if((p.codigo || p.opciones) && !esAdmin) aviso = el('p','aviso',mandos);
+  if(p.boton && !esAdmin) boton(mandos, p.boton, 'principal', () => ir(paso+1));
+  let pintar, vivo;
+  if(esAdmin){
+    const sigue = PASOS[paso+1];
+    if(p.admin) boton(mandos, !sigue ? 'Jugar otra vez' : sigue.senal ? 'Encender '+LUGARES[sigue.senal] : 'Continuar', 'principal', () => ir(sigue ? paso+1 : -1));
+    if(p.codigo || p.culpable) el('small','',mandos).textContent = 'Respuesta: '+(p.codigo || p.culpable);
+    vivo = el('p','aviso',mandos); pintar = listaJugadores(mandos);
+    if(!p.admin) boton(pie, 'Saltar', '', () => ir(paso+1));       // por si se quedan pegados
+  }
+  refrescar = () => {
+    pintar?.(); if(vivo) vivo.textContent = actividad;
+    barra.classList.toggle('sinsenal', !red.conectado || (!esAdmin && !hayAdmin()));
+  };
+  refrescar();
+  if(esAdmin){ const b = el('button','suave',pie); b.textContent = 'Reiniciar partida';
+    b.onclick = () => { if(b.dataset.seguro) return ir(-1);        // pide un segundo toque para no perder la partida sin querer
       b.dataset.seguro = 1; b.textContent = '¿Seguro? Toca otra vez';
       setTimeout(() => { delete b.dataset.seguro; b.textContent = 'Reiniciar partida'; }, 3000); }; }
 
@@ -779,6 +960,7 @@ function animarJugadores(t){
   const dt = Math.min((t-tAnt)/1000,.1); tAnt = t;
   if(puntoActivo >= 0) ultimoPunto = puntoActivo;
   for(const j of JUG){
+    j.grupo.visible = !!lugares[j.nombre] && pantalla === 'juego';     // aparece al unirse
     const d = Z(MISIONES[ultimoPunto][1]) + j.dz - j.z, camina = Math.abs(d) > .02;
     if(camina) j.z += Math.sign(d)*Math.min(Math.abs(d), 1.5*dt);
     let dif = (camina && d<0 ? Math.PI : 0) - j.rot; dif = Math.atan2(Math.sin(dif),Math.cos(dif));
@@ -838,6 +1020,7 @@ function seguirCamara(){
 let tPrev = 0;
 renderer.setAnimationLoop(t=>{
   const dt = Math.min((t-tPrev)/1000,.1); tPrev = t;
+  botonVista.hidden = !vistaCerca && !JUG.some(j => j.grupo.visible);
   encenderZonas(dt); parpadear(t); animarSenales(t); animarJugadores(t); seguirCamara();
   puntos.forEach(({brillo,centro},i)=>{ // solo cambia la luz, no el tamaño
     const luz = (Math.sin(t/600)+1)/2;
@@ -850,3 +1033,4 @@ renderer.setAnimationLoop(t=>{
   moverCamara(); renderer.render(scene,camera);
 });
 })();
+
