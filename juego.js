@@ -652,6 +652,7 @@ function escribir(e, texto, token, vel=22){
       if(token !== ficha) return res();
       i = saltar ? texto.length : i+1;
       t.textContent = texto.slice(0,i); r.textContent = texto.slice(i);
+      if(i%2 && texto[i-1] !== ' ') Sonido.tocar('letra');
       if(i >= texto.length) return res();
       setTimeout(sig, /[.,:?]/.test(texto[i-1]) ? vel*7 : vel);
     };
@@ -796,12 +797,13 @@ function animarRetrato(canvas, nombre, carga=0){
     if(!quieto) setTimeout(cuadro, avance < 1 ? 50 : 75); };
   cuadro();
 }
-function cerrarExpediente(){
+function cerrarExpediente(callado){
+  if(!expediente.hidden && callado !== true) Sonido.tocar('cerrar');
   dibujoVivo++; minisVivas++; expediente.hidden = true; expediente.replaceChildren();
   const f = alCerrar; alCerrar = null; f?.();
 }
 function ventana(titulo, clase){
-  cerrarExpediente(); expediente.hidden = false;
+  cerrarExpediente(true); expediente.hidden = false; if(clase !== 'hallazgo') Sonido.tocar('abrir');
   const v = el('div','ventana '+clase,expediente); v.setAttribute('role','dialog'); v.setAttribute('aria-label',titulo);
   const barra = el('div','barra',v); el('span','',barra).textContent = titulo;
   const x = el('button','cerrar',barra); x.type = 'button'; x.textContent = 'X'; x.setAttribute('aria-label','Cerrar'); x.onclick = cerrarExpediente;
@@ -818,7 +820,7 @@ function presentar(nombre, rotulo, token){
     const foto = el('canvas','foto',v); foto.setAttribute('role','img'); foto.setAttribute('aria-label','Retrato de '+nombre);
     const h = el('h3','',v); el('p','rol',v).textContent = SOSPECHOSOS[nombre].rol;
     const b = boton(v,'Continuar','principal',cerrarExpediente);
-    animarRetrato(foto, nombre, 1800); escribir(h, nombre, token, 110); b.focus({preventScroll:true});
+    Sonido.tocar(rotulo === 'Caso cerrado' ? 'victoria' : 'sospechoso'); animarRetrato(foto, nombre, 1800); escribir(h, nombre, token, 110); b.focus({preventScroll:true});
   });
 }
 function abrirExpediente(){
@@ -884,19 +886,20 @@ function abrirTraductor(){
     frente.replaceChildren(); CARTA.forEach(([original,traducido],i) => {
       const n = carta.puestos[i], ok = bien(i), b = boton(frente,'','pedazo'+(n === null ? ' vacio' : ok ? ' ok' : ' mal'),() => poner(i));
       if(n === null) b.textContent = i+1; else if(ok && i === nuevo) descifrar(b, original, traducido); else b.textContent = ok ? traducido : CARTA[n][0];
-      if(i === nuevo && !ok) b.classList.add('error');
+      if(i === nuevo && !ok){ b.classList.add('error'); Sonido.tocar('error'); }
       b.setAttribute('aria-label', 'Cuadrado '+(i+1)); });
     frente.inert = carta.girada; dorso.setAttribute('aria-hidden', !carta.girada);
     bandeja.replaceChildren(); bandeja.hidden = lista;
     carta.mezcla.filter(n => !carta.puestos.includes(n)).forEach(n => { const b = boton(bandeja, CARTA[n][0], 'pedazo suelto', () => { carta.elegido = carta.elegido === n ? null : n; pintar(); });
       b.setAttribute('aria-pressed', carta.elegido === n); });
     hoja.classList.toggle('esperando', carta.elegido !== null);
-    mandos.replaceChildren(); if(lista) boton(mandos, 'Girar carta', 'principal', () => { carta.girada = !carta.girada; pintar(); });
+    mandos.replaceChildren(); if(lista) boton(mandos, 'Girar carta', 'principal', () => { carta.girada = !carta.girada; Sonido.tocar('papel'); pintar(); });
   }
   pintar();
 }
 // Las letras se revuelven y van quedando en español
 function descifrar(e, de, a){
+  Sonido.tocar('datos');
   let k = 0; const signos = '#%&/=?<>*+';
   const sig = () => { if(!e.isConnected) return; k += 2;
     e.textContent = a.slice(0,k)+[...de.slice(k, Math.max(a.length,k))].map(c => c === ' ' ? ' ' : signos[Math.random()*signos.length|0]).join('');
@@ -914,9 +917,11 @@ function ponerBarra(){
   const est = el('span','est',barra); [4,7,10,13].forEach(h => el('i','',est).style.height = h+'px');
   el('u','',el('b','bat',est)); return barra;
 }
+let conectados = 0;
 function listaJugadores(padre){
   const caja = el('div','jugadores',padre);
-  return () => { caja.replaceChildren(); NOMBRES.forEach(n => {
+  return () => { const n = NOMBRES.filter(x => lugares[x] && vivos[x]).length; if(n > conectados) Sonido.tocar('unir'); conectados = n;
+    caja.replaceChildren(); NOMBRES.forEach(n => {
     const f = el('span', lugares[n] && vivos[n] ? 'si' : '', caja); el('i','',f); f.append(n); }); };
 }
 function mostrarSala(){
@@ -936,7 +941,7 @@ function mostrarSala(){
     const aviso = el('p','aviso',mandos);
     const probar = async () => { ok.disabled = true;
       if(await claveCorrecta(campo.value)) return entrarAdmin();
-      ok.disabled = false; aviso.textContent = 'Contraseña incorrecta.';
+      ok.disabled = false; aviso.textContent = 'Contraseña incorrecta.'; Sonido.tocar('error');
       mandos.classList.remove('error'); void mandos.offsetWidth; mandos.classList.add('error'); };
     campo.addEventListener('keydown', e => { if(e.key === 'Enter') probar(); });
     volver(); campo.focus();
@@ -966,6 +971,7 @@ function mostrar(){
   const p = PASOS[paso], token = ++ficha, esAdmin = rol === 'admin'; saltar = false;
   cerrarExpediente();
   puntoActivo = p.punto;
+  if(p.senal && !p.descubre) Sonido.tocar('luz'); else if(p.admin && paso > 1) Sonido.tocar('exito');
   // Reconstruir el mapa según lo avanzado
   abiertas.clear();
   PASOS.slice(0,paso+1).forEach(x => x.senal && desbloquear(x.senal));
@@ -980,7 +986,7 @@ function mostrar(){
   const titulo = el('h2'), texto = el('p','texto'), mandos = el('div','mandos'), pie = el('div','pie');
   mandos.style.visibility = 'hidden';
   let aviso;
-  const avisar = msg => { mandos.classList.remove('error'); void mandos.offsetWidth; mandos.classList.add('error'); escribir(aviso, msg, ficha, 14); };
+  const avisar = msg => { Sonido.tocar('error'); mandos.classList.remove('error'); void mandos.offsetWidth; mandos.classList.add('error'); escribir(aviso, msg, ficha, 14); };
 
   if(p.admin && !esAdmin && paso+1 < PASOS.length) el('small','',mandos).textContent = 'Esperando...';
   if((p.codigo || p.acusar) && !esAdmin){
