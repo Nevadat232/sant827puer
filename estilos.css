@@ -145,6 +145,31 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:8;bac
   .hallazgo .principal{margin-left:0}
 }
 
+/* ---- Traductor de la carta ---- */
+#panel .mandos .traducir{width:100%;margin-top:10px}
+.traductor{max-width:520px}
+.traductor .cuerpo{overflow:auto;padding:14px;scrollbar-width:thin;scrollbar-color:var(--tenue) transparent}
+.traductor .hoja{perspective:1100px}
+.traductor .giro{position:relative;transform-style:preserve-3d;transition:transform .8s cubic-bezier(.5,.1,.3,1)}
+.traductor .girada{transform:rotateY(180deg)}
+.traductor .cara{backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.traductor .frente{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(82px,1fr);gap:8px}
+.traductor .dorso{position:absolute;inset:0;transform:rotateY(180deg);display:flex;align-items:center;justify-content:center;
+  background:#c9f5a4;color:var(--fondo);text-shadow:none;font-size:clamp(64px,20vw,108px);letter-spacing:.08em}
+.pedazo{min-width:0;padding:6px 8px;background:none;border:2px solid var(--tenue);font-size:21px;line-height:1.05;text-shadow:inherit;overflow-wrap:anywhere}
+.pedazo.vacio{border-style:dashed;font-size:34px;color:var(--tenue)}
+.esperando .vacio,.esperando .mal{border-color:var(--verde);color:var(--verde)}
+.pedazo.mal{border-color:var(--alerta);color:var(--alerta)}
+.pedazo.error{animation:error .3s steps(4)}
+.pedazo.ok{background:#c9f5a4;border-color:#c9f5a4;color:var(--fondo);text-shadow:none}
+.traductor .completa .frente{gap:0}
+.traductor .bandeja{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px;padding-top:14px;border-top:2px dotted var(--tenue)}
+.pedazo.suelto{min-height:58px;border-color:var(--verde)}
+.pedazo.suelto[aria-pressed=true]{background:var(--verde);color:var(--fondo);text-shadow:none}
+.traductor .principal{width:100%;min-height:50px;margin-top:14px;background:var(--verde);color:var(--fondo);border:0;font-size:25px;text-transform:uppercase}
+@media (max-height:700px){.traductor .frente{grid-auto-rows:minmax(64px,1fr)}.pedazo{font-size:19px;line-height:1}.pedazo.suelto{min-height:48px}}
+@media (prefers-reduced-motion:reduce){.traductor .giro{transition:none}}
+
 /* ---- Pantallas anchas (PC, tablet o celular acostado): el teléfono va al lado ---- */
 @media (min-aspect-ratio:1/1){
   #panel{left:auto;right:max(24px,env(safe-area-inset-right));top:0;bottom:0;margin:auto 0;width:min(430px,44vw);height:fit-content;
