@@ -538,7 +538,7 @@ function parpadear(t){
 //  JUEGO: cambia aquí los textos, códigos y pistas
 //  punto: 0 = abajo, 1 = medio, 2 = arriba
 //  admin: true = los jugadores esperan y solo el admin puede continuar
-//  codigo: palabra que deben escribir (da igual mayúsculas y tildes)
+//  codigo: palabra que deben escribir (da igual mayúsculas, tildes y espacios)
 //  descubre: sospechoso que aparece en ese paso
 //  pista: se guarda en el expediente · datos: suma información a un sospechoso ya descubierto
 // =====================================================================
@@ -551,43 +551,43 @@ const PASOS = [
   { punto:0, senal:'primera', titulo:'Misión 1: la carta rota',
     texto:'Se encendió una luz. Vayan a la primera habitación, busquen los 6 trozos de la carta y ármenla.', codigo:'NOCHE' },
   { punto:0, admin:true, titulo:'* Ganaron el regalo 1',
-    texto:'La carta es de Santa: "Esta noche vienen a cobrarme una deuda". En el papel quedó marcada una pezuña. Rodolfo pasa a ser sospechoso.',
-    pista:'Santa esperaba a alguien: venían a cobrarle una deuda. Su carta tiene marcada una pezuña.',
+    texto:'La carta es de Santa: "Mañana regalo todo lo que hay en la casa. No quedará nada". En el papel hay marcada una pezuña. Rodolfo pasa a ser sospechoso.',
+    pista:'Santa iba a regalar todo lo que hay en la casa. Alguien no quería que eso pasara.',
     descubre:'Rodolfo' },
 
   { punto:1, senal:'habitaciones', titulo:'Misión 2: la llave escondida',
     texto:'Hay una luz en las habitaciones. Busquen la llave, abran lo que está cerrado y lean la palabra que guardaba Santa.', codigo:'CARBON' },
   { punto:1, admin:true, titulo:'* Ganaron el regalo 2',
-    texto:'Era la libreta de deudas de Santa. Alguien le arrancó una página con mucho cuidado, usando las manos. Entre los nombres que quedan hay uno muy antiguo: Krampus.',
-    pista:'A la libreta de deudas le falta una página. La arrancaron con cuidado, usando las manos.',
-    descubre:'Krampus' },
+    texto:'Era la libreta de Santa, con la lista de lo que iba a regalar. Alguien le arrancó una página con mucho cuidado, usando las manos. La llave era de la Señora Claus, pero ella dice que la perdió hace días.',
+    pista:'A la libreta de Santa le falta una página. La arrancaron con cuidado, usando las manos.',
+    descubre:'Señora Claus' },
 
-  { punto:1, senal:'cocina', titulo:'Misión 3: la cena envenenada',
-    texto:'Se encendió la cocina. Uno, con los ojos vendados, huele o prueba 3 cosas y el otro anota. Las iniciales forman una palabra.', codigo:'PAN' },
+  { punto:1, senal:'cocina', titulo:'Misión 3: el mensaje congelado',
+    texto:'Se encendió la cocina. Alguien dejó 5 letras atrapadas en hielo. Libérenlas y ordenen la palabra.', codigo:'FUEGO' },
   { punto:1, admin:true, titulo:'* Ganaron el regalo 3',
-    texto:'La cena de Santa tenía algo para dormir. Quien la preparó esperó horas pegado al horno encendido. En la puerta hay un charco de agua: el Muñeco de Nieve anduvo cerca.',
+    texto:'Fuego: el horno sigue tibio. La cena de Santa tenía algo para dormir, y quien la preparó esperó horas pegado al horno encendido. En la puerta hay un charco de agua: el Muñeco de Nieve anduvo cerca.',
     pista:'El culpable esperó horas pegado al horno encendido, hasta que Santa se durmió.',
     descubre:'Muñeco de Nieve',
-    datos:{ 'Rodolfo':'Esa noche el establo estaba cerrado por fuera.' } },
+    datos:{ 'Rodolfo':'Reparte las cartas de Santa. Por eso una tiene marcada su pezuña.' } },
 
-  { punto:2, senal:'bano', titulo:'Misión 4: el mensaje en el espejo',
-    texto:'Vayan al baño. Busquen una nota escrita al revés y léanla con el espejo.', codigo:'NIEVE' },
+  { punto:2, senal:'bano', titulo:'Misión 4: la sombra en la pared',
+    texto:'Vayan al baño y no prendan la luz. Algo cuelga en lo alto. Alúmbrenlo con una linterna y lean lo que aparece en la pared.', codigo:'TE VI' },
   { punto:2, admin:true, titulo:'* Ganaron el regalo 4',
-    texto:'La nota está escrita en papel del taller, el que usa el Duende Chispa. Pero el culpable la dejó pegada casi en el techo, y no hay ninguna silla cerca.',
-    pista:'La nota del baño estaba pegada casi en el techo. No había ninguna silla cerca.',
+    texto:'"Te vi". Es una amenaza, hecha con cartón del taller del Duende Chispa. Él jura que no sabe nada. El culpable la colgó casi del techo, y no hay ninguna silla cerca.',
+    pista:'El culpable colgó la amenaza del baño casi del techo. No había ninguna silla cerca.',
     descubre:'Duende Chispa',
-    datos:{ 'Krampus':'Las leyendas dicen que cojea: sus dos pies no son iguales.', 'Muñeco de Nieve':'Lo hicieron sin piernas. Se arrastra, y deja agua por donde pasa.' } },
+    datos:{ 'Señora Claus':'Tiene una mancha roja en la ropa. Dice que es mermelada.', 'Muñeco de Nieve':'Lo hicieron sin piernas. Se arrastra, y deja agua por donde pasa.' } },
 
   { punto:2, senal:'patio', boton:'Ya tenemos un nombre', titulo:'Misión 5: la escena del crimen',
-    texto:'Llegaron al patio. Junto al cuerpo hay un delantal con un nombre bordado: Señora Claus. En la nieve hay huellas de alguien que camina en dos pies: una de pezuña y otra descalza. Revisen el expediente antes de seguir.',
-    pista:'En el patio hay huellas de alguien en dos pies: una es de pezuña y la otra, de un pie descalzo.',
-    descubre:'Señora Claus',
+    texto:'Llegaron al patio. Hay una cadena tirada: Krampus estuvo aquí. Sus huellas, una de pezuña y otra descalza, llegan hasta la ventana y se devuelven. Junto al cuerpo hay otras huellas, y son de botas. Revisen el expediente antes de seguir.',
+    pista:'Las huellas de Krampus llegan solo hasta la ventana. Las que están junto al cuerpo son de botas.',
+    descubre:'Krampus',
     datos:{ 'Duende Chispa':'No alcanza ni el segundo estante sin subirse a una silla.' } },
   { punto:2, senal:'patio', titulo:'La acusación',
     texto:'Las pistas ya están todas. Pónganse de acuerdo y escriban un solo nombre. ¿Quién mató a Santa?',
-    acusar:true, culpable:'Krampus' },
-  { punto:-1, admin:true, titulo:'* ¡Caso resuelto!', retrato:'Krampus',
-    texto:'Fue Krampus. Vino a cobrar una deuda, arrancó la página con su nombre, durmió a Santa con la cena y lo esperó en el patio. Sus huellas lo delataron: un pie de cabra y otro de hombre. Ganaron el gran regalo final.' },
+    acusar:true, culpable:'Señora Claus' },
+  { punto:-1, admin:true, titulo:'* ¡Caso resuelto!', retrato:'Señora Claus',
+    texto:'Fue la Señora Claus. Santa iba a regalar todo lo de la casa y ella no quiso perderlo. Arrancó la página, lo durmió con la cena y lo esperó en el patio, con las botas puestas. Krampus solo miraba por la ventana. Ganaron el gran regalo final.' },
 ];
 
 // Ficha de cada sospechoso. claves: palabras que cuentan como acusarlo
@@ -595,16 +595,18 @@ const SOSPECHOSOS = {
   'Rodolfo': { rol:'Reno del trineo', claves:['RODOLFO','RENO'],
     ficha:'Discutió con Santa: no quería trabajar otra Navidad. Camina en cuatro patas y tiene pezuñas.' },
   'Krampus': { rol:'Visitante de diciembre', claves:['KRAMPUS','CRAMPUS','KRANPUS','CRANPUS','KRAMPUZ'],
-    ficha:'Viejo conocido de Santa. Uno premiaba y el otro castigaba. Hace años que no se hablaban.' },
+    ficha:'Viejo conocido de Santa. Uno premiaba y el otro castigaba. Nunca usa zapatos: tiene un pie de cabra y otro de hombre.' },
   'Muñeco de Nieve': { rol:'Vigilante del patio', claves:['MUNECO','NIEVE'],
     ficha:'Fue el último en ver a Santa con vida. No soporta el calor.' },
   'Duende Chispa': { rol:'Jefe del taller', claves:['DUENDE','CHISPA'],
-    ficha:'Santa iba a cerrar su taller. Es el más bajo de todos los duendes.' },
-  'Señora Claus': { rol:'Dueña de casa', claves:['SENORA','CLAUS'],
-    ficha:'Dice que durmió toda la noche. Su delantal había desaparecido de la cocina el día anterior. Usa botas, incluso dentro de la casa.' },
+    ficha:'Santa iba a cerrar su taller. Es el más bajo de todos los duendes. Está muy nervioso.' },
+  'Señora Claus': { rol:'Dueña de casa', claves:['SENORA','SRA','CLAUS','KLAUS','ESPOSA'],
+    ficha:'Dice que durmió toda la noche y que no oyó nada. Alta, elegante y friolenta: anda con botas hasta dentro de la casa.' },
 };
 const simple = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().trim();
-function acusados(t){ const palabras = simple(t).split(/[^A-Z]+/); return Object.keys(SOSPECHOSOS).filter(n => SOSPECHOSOS[n].claves.some(c => palabras.includes(c))); }
+function acusados(t){ let palabras = simple(t).split(/[^A-Z]+/);
+  if(palabras.includes('SANTA') && !palabras.some(p => ['SENORA','SRA','ESPOSA'].includes(p))) palabras = [];   // 'Santa Claus' no es la Señora Claus
+  return Object.keys(SOSPECHOSOS).filter(n => SOSPECHOSOS[n].claves.some(c => palabras.includes(c))); }
 
 let paso = -1, puntoActivo = 0;               // paso -1 = sala de espera
 
@@ -924,7 +926,7 @@ function mostrar(){
         avisarAdmin('fallo', v);
         return avisar(quienes.length > 1 ? 'Escriban un solo nombre.' : quienes.length ? 'Algo no calza con las pistas.' : 'Ese nombre no está en el expediente.');
       }
-      if(simple(v) === simple(p.codigo)) return ir(paso+1);
+      if(simple(v).replace(/\s/g,'') === simple(p.codigo).replace(/\s/g,'')) return ir(paso+1);
       avisarAdmin('fallo', v); avisar('Ese no es el código. Sigan buscando.'); };
     ok.onclick = probar; campo.addEventListener('keydown', e => { if(e.key === 'Enter') probar(); });
     campo.addEventListener('input', () => avisarAdmin('escribe', campo.value.toUpperCase()));
