@@ -227,7 +227,6 @@ const DIBUJOS = {
     d.ovalo(31.5,58,3.4,3.6,.55,{luz:.5,ac:1}); d.punto(30,56,1,1);
     d.par(X => { d.linea([[X(17),58],[X(15),68]],.8,4); });
     d.en(e.cx,e.cy); d.par(X => d.ovalo(X(15),43+Math.round(Math.abs(e.gx)*.6),1.6,2,.95));
-    d.en(0,e.b); for(const [x,y,r] of [[47,60,2.2],[50,57,1.2],[44,63,1.4]]) d.ovalo(x,y,r,r,.5,{ac:1,borde:false,luz:.2});
     if(e.mano > .02){                                                            // mano que toma el marco de los anteojos
       const x = 46+e.gx*1.2*e.mano+(1-e.mano)*8, y = 33+l+(1-e.mano)*36; d.en(e.cx*e.mano,e.cy*e.mano);
       d.tubo([[62,y+34],[58,y+20],[x+6,y+8]],.3,8,6); d.linea([[x+3,y+10],[x+9,y+7]],.88,2.6);
