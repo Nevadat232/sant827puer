@@ -535,37 +535,76 @@ function parpadear(t){
 
 
 // =====================================================================
-//  JUEGO: cambia aquí los textos, códigos y regalos
+//  JUEGO: cambia aquí los textos, códigos y pistas
 //  punto: 0 = abajo, 1 = medio, 2 = arriba
 //  admin: true = los jugadores esperan y solo el admin puede continuar
+//  codigo: palabra que deben escribir (da igual mayúsculas y tildes)
+//  descubre: sospechoso que aparece en ese paso
+//  pista: se guarda en el expediente · datos: suma información a un sospechoso ya descubierto
 // =====================================================================
 const PASOS = [
   { punto:0, boton:'Iniciar', titulo:'Una noche terrible',
-    texto:'Santa apareció muerto en el patio y nadie sabe quién fue. Recorran la casa y busquen pistas. Los sospechosos irán apareciendo a medida que avancen.' },
+    texto:'Santa apareció muerto en el patio y nadie sabe quién fue. Recorran la casa, junten las pistas y revisen el expediente. Al final tendrán que dar un nombre.' },
   { punto:0, admin:true, titulo:'Silencio...',
     texto:'Las luces de la casa parpadean. Algo se mueve en la oscuridad. Quédense quietos y esperen.' },
+
   { punto:0, senal:'primera', titulo:'Misión 1: la carta rota',
     texto:'Se encendió una luz. Vayan a la primera habitación, busquen los 6 trozos de la carta y ármenla.', codigo:'NOCHE' },
   { punto:0, admin:true, titulo:'* Ganaron el regalo 1',
-    texto:'La carta estaba manchada de nieve y marcada con una pezuña. Junto al cuerpo de Santa había huellas de pezuñas. Primer sospechoso: Rodolfo.',
+    texto:'La carta es de Santa: "Esta noche vienen a cobrarme una deuda". En el papel quedó marcada una pezuña. Rodolfo pasa a ser sospechoso.',
+    pista:'Santa esperaba a alguien: venían a cobrarle una deuda. Su carta tiene marcada una pezuña.',
     descubre:'Rodolfo' },
-  { punto:1, senal:'cocina', titulo:'Misión 2: la cena envenenada',
-    texto:'Se encendió la cocina. Uno, con los ojos vendados, huele o prueba 3 cosas y el otro anota. Las iniciales forman una palabra.', codigo:'PAN' },
+
+  { punto:1, senal:'habitaciones', titulo:'Misión 2: la llave escondida',
+    texto:'Hay una luz en las habitaciones. Busquen la llave, abran lo que está cerrado y lean la palabra que guardaba Santa.', codigo:'CARBON' },
   { punto:1, admin:true, titulo:'* Ganaron el regalo 2',
-    texto:'Hay charcos de agua por toda la cocina. Segundo sospechoso: el Muñeco de Nieve. Pero las huellas de pezuñas eran de un molde de plástico: Rodolfo es inocente.',
-    descubre:'Muñeco de Nieve', descarta:'Rodolfo' },
-  { punto:2, senal:'bano', titulo:'Misión 3: el mensaje en el espejo',
+    texto:'Era la libreta de deudas de Santa. Alguien le arrancó una página con mucho cuidado, usando las manos. Entre los nombres que quedan hay uno muy antiguo: Krampus.',
+    pista:'A la libreta de deudas le falta una página. La arrancaron con cuidado, usando las manos.',
+    descubre:'Krampus' },
+
+  { punto:1, senal:'cocina', titulo:'Misión 3: la cena envenenada',
+    texto:'Se encendió la cocina. Uno, con los ojos vendados, huele o prueba 3 cosas y el otro anota. Las iniciales forman una palabra.', codigo:'PAN' },
+  { punto:1, admin:true, titulo:'* Ganaron el regalo 3',
+    texto:'La cena de Santa tenía algo para dormir. Quien la preparó esperó horas pegado al horno encendido. En la puerta hay un charco de agua: el Muñeco de Nieve anduvo cerca.',
+    pista:'El culpable esperó horas pegado al horno encendido, hasta que Santa se durmió.',
+    descubre:'Muñeco de Nieve',
+    datos:{ 'Rodolfo':'Esa noche el establo estaba cerrado por fuera.' } },
+
+  { punto:2, senal:'bano', titulo:'Misión 4: el mensaje en el espejo',
     texto:'Vayan al baño. Busquen una nota escrita al revés y léanla con el espejo.', codigo:'NIEVE' },
-  { punto:2, admin:true, titulo:'* Ganaron el regalo 3',
-    texto:'La nota la escribió alguien pequeño, con letra de duende. Tercer sospechoso: el Duende Chispa. Además, el culpable se calentó junto a la chimenea: el Muñeco de Nieve se habría derretido.',
-    descubre:'Duende Chispa', descarta:'Muñeco de Nieve' },
-  { punto:2, senal:'patio', titulo:'La escena del crimen',
-    texto:'En el patio hay un delantal de cocina manchado, con un nombre bordado: Señora Claus. Último sospechoso. La nota estaba en un estante que un duende no alcanza: Chispa es inocente. ¿Quién mató a Santa?',
-    descubre:'Señora Claus', descarta:'Duende Chispa',
-    opciones:['Rodolfo','Duende Chispa','Muñeco de Nieve','Señora Claus'], culpable:'Señora Claus' },
-  { punto:-1, admin:true, titulo:'* ¡Caso resuelto!',
-    texto:'Fue la Señora Claus. Quería quedarse con todos los regalos de la Navidad. Ganaron el gran regalo final.' },
+  { punto:2, admin:true, titulo:'* Ganaron el regalo 4',
+    texto:'La nota está escrita en papel del taller, el que usa el Duende Chispa. Pero el culpable la dejó pegada casi en el techo, y no hay ninguna silla cerca.',
+    pista:'La nota del baño estaba pegada casi en el techo. No había ninguna silla cerca.',
+    descubre:'Duende Chispa',
+    datos:{ 'Krampus':'Las leyendas dicen que cojea: sus dos pies no son iguales.', 'Muñeco de Nieve':'Lo hicieron sin piernas. Se arrastra, y deja agua por donde pasa.' } },
+
+  { punto:2, senal:'patio', boton:'Ya tenemos un nombre', titulo:'Misión 5: la escena del crimen',
+    texto:'Llegaron al patio. Junto al cuerpo hay un delantal con un nombre bordado: Señora Claus. En la nieve hay huellas de alguien que camina en dos pies: una de pezuña y otra descalza. Revisen el expediente antes de seguir.',
+    pista:'En el patio hay huellas de alguien en dos pies: una es de pezuña y la otra, de un pie descalzo.',
+    descubre:'Señora Claus',
+    datos:{ 'Duende Chispa':'No alcanza ni el segundo estante sin subirse a una silla.' } },
+  { punto:2, senal:'patio', titulo:'La acusación',
+    texto:'Las pistas ya están todas. Pónganse de acuerdo y escriban un solo nombre. ¿Quién mató a Santa?',
+    acusar:true, culpable:'Krampus' },
+  { punto:-1, admin:true, titulo:'* ¡Caso resuelto!', retrato:'Krampus',
+    texto:'Fue Krampus. Vino a cobrar una deuda, arrancó la página con su nombre, durmió a Santa con la cena y lo esperó en el patio. Sus huellas lo delataron: un pie de cabra y otro de hombre. Ganaron el gran regalo final.' },
 ];
+
+// Ficha de cada sospechoso. claves: palabras que cuentan como acusarlo
+const SOSPECHOSOS = {
+  'Rodolfo': { rol:'Reno del trineo', claves:['RODOLFO','RENO'],
+    ficha:'Discutió con Santa: no quería trabajar otra Navidad. Camina en cuatro patas y tiene pezuñas.' },
+  'Krampus': { rol:'Visitante de diciembre', claves:['KRAMPUS','CRAMPUS','KRANPUS','CRANPUS','KRAMPUZ'],
+    ficha:'Viejo conocido de Santa. Uno premiaba y el otro castigaba. Hace años que no se hablaban.' },
+  'Muñeco de Nieve': { rol:'Vigilante del patio', claves:['MUNECO','NIEVE'],
+    ficha:'Fue el último en ver a Santa con vida. No soporta el calor.' },
+  'Duende Chispa': { rol:'Jefe del taller', claves:['DUENDE','CHISPA'],
+    ficha:'Santa iba a cerrar su taller. Es el más bajo de todos los duendes.' },
+  'Señora Claus': { rol:'Dueña de casa', claves:['SENORA','CLAUS'],
+    ficha:'Dice que durmió toda la noche. Su delantal había desaparecido de la cocina el día anterior. Usa botas, incluso dentro de la casa.' },
+};
+const simple = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().trim();
+function acusados(t){ const palabras = simple(t).split(/[^A-Z]+/); return Object.keys(SOSPECHOSOS).filter(n => SOSPECHOSOS[n].claves.some(c => palabras.includes(c))); }
 
 let paso = -1, puntoActivo = 0;               // paso -1 = sala de espera
 
@@ -675,7 +714,7 @@ function recibir(m){
   if(!nombre || lugares[nombre] !== m.de) return;
   if(m.t === 'chao'){ vivos[nombre] = false; version++; difundir(); refrescar(); return; }
   if(m.paso !== paso) return;
-  const valor = String(m.valor ?? '').slice(0,20);
+  const valor = String(m.valor ?? '').slice(0,30);
   if(m.t === 'avanzar' && !PASOS[paso]?.admin && paso >= 0 && paso+1 < PASOS.length) return ir(paso+1);
   if(m.t === 'escribe') actividad = valor ? `${nombre} escribe: ${valor}` : '';
   if(m.t === 'fallo') actividad = `${nombre} falló: ${valor}`;
@@ -721,6 +760,80 @@ async function claveCorrecta(texto){
   return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2,'0')).join('') === CLAVE_ADMIN;
 }
 
+// ----- Expediente: se arma solo con lo que ya se descubrió -----
+const expediente = document.getElementById('expediente');
+const vistosPasos = () => PASOS.slice(0,paso+1);
+const descubiertos = () => vistosPasos().filter(x => x.descubre).map(x => x.descubre);
+let dibujoVivo = 0, minisVivas = 0, alCerrar = null;
+// Anima las miniaturas de a una por turno, para no cargar el celular
+function animarMinis(lista){
+  const yo = ++minisVivas; let i = 0; lista.forEach(([c,n]) => Retratos.mini(c,n));
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  const turno = () => { if(yo !== minisVivas) return; const [c,n] = lista[i++ % lista.length]; Retratos.mini(c,n); setTimeout(turno, Math.max(40, 220/lista.length)); };
+  turno();
+}
+// Mantiene vivo el retrato grande: se carga por líneas y después queda con grano y fallas
+function animarRetrato(canvas, nombre, carga=0){
+  const yo = ++dibujoVivo, ini = performance.now(), quieto = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  if(!quieto) Retratos.atender(nombre);
+  const cuadro = () => { if(yo !== dibujoVivo) return;
+    const t = performance.now()-ini, avance = carga && !quieto ? Math.min(1,t/carga) : 1;
+    Retratos.pintar(canvas, nombre, quieto ? 0 : t, avance);
+    if(!quieto) setTimeout(cuadro, avance < 1 ? 50 : 75); };
+  cuadro();
+}
+function cerrarExpediente(){
+  dibujoVivo++; minisVivas++; expediente.hidden = true; expediente.replaceChildren();
+  const f = alCerrar; alCerrar = null; f?.();
+}
+function ventana(titulo, clase){
+  cerrarExpediente(); expediente.hidden = false;
+  const v = el('div','ventana '+clase,expediente); v.setAttribute('role','dialog'); v.setAttribute('aria-label',titulo);
+  const barra = el('div','barra',v); el('span','',barra).textContent = titulo;
+  const x = el('button','cerrar',barra); x.type = 'button'; x.textContent = 'X'; x.setAttribute('aria-label','Cerrar'); x.onclick = cerrarExpediente;
+  return v;
+}
+expediente.addEventListener('click', e => { if(e.target === expediente) cerrarExpediente(); });
+addEventListener('keydown', e => { if(e.key === 'Escape' && !expediente.hidden) cerrarExpediente(); });
+
+// Aparición de un sospechoso: el retrato se carga línea por línea
+function presentar(nombre, rotulo, token){
+  return new Promise(listo => {
+    const v = ventana('ARCHIVO.DAT','hallazgo'); alCerrar = listo;
+    el('p','rotulo',v).textContent = rotulo;
+    const foto = el('canvas','foto',v); foto.setAttribute('role','img'); foto.setAttribute('aria-label','Retrato de '+nombre);
+    const h = el('h3','',v); el('p','rol',v).textContent = SOSPECHOSOS[nombre].rol;
+    const b = boton(v,'Continuar','principal',cerrarExpediente);
+    animarRetrato(foto, nombre, 1800); escribir(h, nombre, token, 110); b.focus({preventScroll:true});
+  });
+}
+function abrirExpediente(){
+  const nombres = descubiertos(); if(!nombres.length) return;
+  const v = ventana('EXPEDIENTE','archivo'), pestanas = el('div','pestanas',v), cuerpo = el('div','cuerpo',v);
+  const verSospechosos = elegido => {
+    cuerpo.replaceChildren(); dibujoVivo++;
+    const lista = el('div','lista',cuerpo), hoja = el('div','hoja',cuerpo);
+    const ver = n => {
+      [...lista.children].forEach((b,i) => b.setAttribute('aria-pressed', nombres[i] === n));
+      hoja.replaceChildren(); const foto = el('canvas','foto',hoja), datos = el('div','datos',hoja);
+      foto.setAttribute('role','img'); foto.setAttribute('aria-label','Retrato de '+n);
+      el('h3','',datos).textContent = n; el('p','rol',datos).textContent = SOSPECHOSOS[n].rol;
+      el('p','',datos).textContent = SOSPECHOSOS[n].ficha;
+      vistosPasos().forEach((x,i) => { if(x.datos?.[n]) el('p', i === paso ? 'reciente' : '', datos).textContent = '+ '+x.datos[n]; });
+      animarRetrato(foto, n, 500); cuerpo.scrollTop = 0;
+    };
+    animarMinis(nombres.map(n => { const b = boton(lista,'','',() => ver(n)); b.setAttribute('aria-label', n); return [el('canvas','',b), n]; }));
+    ver(elegido);
+  };
+  const verPistas = () => {
+    cuerpo.replaceChildren(); dibujoVivo++; minisVivas++; const lista = el('ol','pistas',cuerpo);
+    vistosPasos().filter(x => x.pista).forEach(x => el('li','',lista).textContent = x.pista);
+  };
+  const tabs = [['Sospechosos',() => verSospechosos(nombres.at(-1))],['Pistas',verPistas]].map(([t,f]) => boton(pestanas,t,'',e => {
+    tabs.forEach(b => b.setAttribute('aria-pressed', b === e.currentTarget)); f(); }));
+  tabs[0].click();
+}
+
 // ----- Pantallas antes de la partida -----
 let refrescar = () => {};                      // actualiza lo que cambia en vivo sin rehacer el panel
 function boton(padre, texto, clase, accion){
@@ -737,7 +850,7 @@ function listaJugadores(padre){
     const f = el('span', lugares[n] && vivos[n] ? 'si' : '', caja); el('i','',f); f.append(n); }); };
 }
 function mostrarSala(){
-  ++ficha; puntoActivo = 0; abiertas.clear(); Object.values(senales).forEach(g => g.visible = false);
+  ++ficha; cerrarExpediente(); puntoActivo = 0; abiertas.clear(); Object.values(senales).forEach(g => g.visible = false);
   panel.replaceChildren(); const barra = ponerBarra();
   const titulo = el('h2'), poner = t => titulo.textContent = '> '+t;
   const mandos = el('div','mandos'), pie = el('div','pie');
@@ -781,6 +894,7 @@ function mostrarSala(){
 function mostrar(){
   if(pantalla !== 'juego' || paso < 0 || !unido()) return mostrarSala();
   const p = PASOS[paso], token = ++ficha, esAdmin = rol === 'admin'; saltar = false;
+  cerrarExpediente();
   puntoActivo = p.punto;
   // Reconstruir el mapa según lo avanzado
   abiertas.clear();
@@ -789,32 +903,33 @@ function mostrar(){
   panel.replaceChildren();
 
   const barra = ponerBarra();
-  const sosp = el('div','sosp'); sosp.append('SOSPECHOSOS: ');
-  const vistos = PASOS.slice(0,paso+1), nombres = vistos.filter(x => x.descubre).map(x => x.descubre);
-  if(!nombres.length) sosp.append('???');
-  nombres.forEach((n,i) => { const inocente = vistos.some(x => x.descarta === n);
-    const e = inocente ? document.createElement('s') : document.createElement('span'); e.textContent = n; if(n === p.descubre) e.className = 'nuevo';
-    if(i) sosp.append(', '); sosp.append(e); });
+  const hallados = descubiertos(), abrir = el('button','sosp'); abrir.type = 'button';
+  abrir.append('SOSPECHOSOS'); el('b','',abrir).textContent = hallados.length || '???'; abrir.disabled = !hallados.length;
+  abrir.onclick = () => abrirExpediente();
+  if(p.descubre || p.pista) abrir.classList.add('nuevo');
   const titulo = el('h2'), texto = el('p','texto'), mandos = el('div','mandos'), pie = el('div','pie');
   mandos.style.visibility = 'hidden';
   let aviso;
   const avisar = msg => { mandos.classList.remove('error'); void mandos.offsetWidth; mandos.classList.add('error'); escribir(aviso, msg, ficha, 14); };
 
   if(p.admin && !esAdmin && paso+1 < PASOS.length) el('small','',mandos).textContent = 'Esperando...';
-  if(p.codigo && !esAdmin){
-    const fila = el('div','fila',mandos), campo = el('input','',fila); campo.placeholder = '_____'; campo.setAttribute('aria-label','Código'); campo.maxLength = 12;
+  if((p.codigo || p.acusar) && !esAdmin){
+    const fila = el('div',p.acusar ? 'fila larga' : 'fila',mandos), campo = el('input','',fila); campo.placeholder = '_____'; campo.setAttribute('aria-label',p.acusar ? 'Nombre del culpable' : 'Código'); campo.maxLength = 24;
     campo.autocomplete = 'off'; campo.spellcheck = false; campo.setAttribute('autocapitalize','characters'); campo.enterKeyHint = 'go';
-    const ok = el('button','principal',fila); ok.textContent = 'Comprobar';
+    const ok = el('button','principal',fila); ok.textContent = p.acusar ? 'Acusar' : 'Comprobar';
     const probar = () => { const v = campo.value.trim().toUpperCase(); if(!v) return;
-      if(v === p.codigo) return ir(paso+1);
+      if(p.acusar){
+        const quienes = acusados(v);
+        if(quienes.length === 1 && quienes[0] === p.culpable) return ir(paso+1);
+        avisarAdmin('fallo', v);
+        return avisar(quienes.length > 1 ? 'Escriban un solo nombre.' : quienes.length ? 'Algo no calza con las pistas.' : 'Ese nombre no está en el expediente.');
+      }
+      if(simple(v) === simple(p.codigo)) return ir(paso+1);
       avisarAdmin('fallo', v); avisar('Ese no es el código. Sigan buscando.'); };
     ok.onclick = probar; campo.addEventListener('keydown', e => { if(e.key === 'Enter') probar(); });
     campo.addEventListener('input', () => avisarAdmin('escribe', campo.value.toUpperCase()));
   }
-  const grupo = p.opciones && !esAdmin && el('div','opciones',mandos);
-  if(grupo) p.opciones.forEach(o => { const b = el('button','',grupo); b.textContent = o;
-    b.onclick = () => o === p.culpable ? ir(paso+1) : (avisarAdmin('fallo', o), avisar('Esa acusación no coincide con las pistas.')); });
-  if((p.codigo || p.opciones) && !esAdmin) aviso = el('p','aviso',mandos);
+  if((p.codigo || p.acusar) && !esAdmin) aviso = el('p','aviso',mandos);
   if(p.boton && !esAdmin) boton(mandos, p.boton, 'principal', () => ir(paso+1));
   let pintar, vivo;
   if(esAdmin){
@@ -835,6 +950,9 @@ function mostrar(){
       setTimeout(() => { delete b.dataset.seguro; b.textContent = 'Reiniciar partida'; }, 3000); }; }
 
   (async () => {
+    if(p.descubre || p.retrato) await presentar(p.descubre || p.retrato, p.retrato ? 'Caso cerrado' : 'Nuevo sospechoso', token);
+    if(token !== ficha) return;
+    saltar = false;
     await escribir(titulo, '> '+p.titulo, token, 32); quitarCursor(titulo);
     await pausa(220);
     await escribir(texto, p.texto, token);
@@ -1017,8 +1135,9 @@ function seguirCamara(){
   controls.target.add(d); camera.position.add(d);      // la cámara sigue a los jugadores si caminan
 }
 
-let tPrev = 0;
+let tPrev = 0, salto = 0;
 renderer.setAnimationLoop(t=>{
+  if(!expediente.hidden && ++salto%4) return;      // con el expediente abierto el mapa casi no se ve: se dibuja menos
   const dt = Math.min((t-tPrev)/1000,.1); tPrev = t;
   botonVista.hidden = !vistaCerca && !JUG.some(j => j.grupo.visible);
   encenderZonas(dt); parpadear(t); animarSenales(t); animarJugadores(t); seguirCamara();
@@ -1033,4 +1152,3 @@ renderer.setAnimationLoop(t=>{
   moverCamara(); renderer.render(scene,camera);
 });
 })();
-
