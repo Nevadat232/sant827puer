@@ -539,6 +539,7 @@ function parpadear(t){
 //  punto: 0 = abajo, 1 = medio, 2 = arriba
 //  admin: true = los jugadores esperan y solo el admin puede continuar
 //  codigo: palabra que deben escribir (da igual mayúsculas, tildes y espacios)
+//  panel: minijuego de misiones.js ('senal' o 'caja') · entrada: texto de su botón
 //  descubre: sospechoso que aparece en ese paso
 //  pista: se guarda en el expediente · datos: suma información a un sospechoso ya descubierto
 // =====================================================================
@@ -562,18 +563,18 @@ const PASOS = [
     pista:'A la libreta de Santa le falta una página. La sacaron con mucho cuidado, sin dañar las demás.',
     descubre:'Krampus' },
 
-  { punto:1, senal:'cocina', titulo:'Misión 3: el mensaje congelado',
-    texto:'Se encendió la cocina. Alguien dejó 5 letras atrapadas en hielo. Libérenlas y ordenen la palabra.', codigo:'FUEGO' },
+  { punto:1, senal:'cocina', titulo:'Misión 3: la señal',
+    texto:'Se encendió la cocina. Alguien transmite desde aquí. Infíltrense en la señal: la protegen 2 paneles de seguridad.', panel:'senal', entrada:'Infiltrarse' },
   { punto:1, admin:true, titulo:'* Ganaron el regalo 3',
-    texto:'Fuego: el horno sigue tibio. Alguien puso algo para dormir en la cena y se quedó horas ahí, junto al calor. La Señora Claus había cocinado, pero dejó la mesa puesta y se fue a dormir. Cualquiera pudo entrar después.',
+    texto:'Interceptaron un mensaje, con la voz distorsionada: "Ya comió lo que le puse. Llevo horas aquí, junto al horno encendido, esperando que se duerma". La Señora Claus había cocinado, pero dejó la mesa puesta y se fue a dormir. Cualquiera pudo entrar después.',
     pista:'Le pusieron algo para dormir a la cena de Santa. El culpable se quedó horas junto al horno encendido.',
     descubre:'Señora Claus' },
 
-  { punto:2, senal:'bano', titulo:'Misión 4: la sombra en la pared',
-    texto:'Vayan al baño y no prendan la luz. Algo cuelga en lo alto. Alúmbrenlo con una linterna y lean lo que aparece en la pared.', codigo:'TE VI' },
+  { punto:2, senal:'bano', titulo:'Misión 4: la caja con trampa',
+    texto:'En el baño hay una caja con trampa. Uno entra con ella y el otro se queda afuera, con el manual. Cierren la puerta y háblense: no pueden ver la pantalla del otro.', panel:'caja', entrada:'Abrir la caja' },
   { punto:2, admin:true, titulo:'* Ganaron el regalo 4',
-    texto:'"Te vi". El cartón salió del taller del Duende Chispa. Él jura que no lo hizo y que alguien lo está amenazando. Colgaba casi del techo, y en el baño no había sillas ni escaleras.',
-    pista:'El cartón del baño colgaba casi del techo. No había sillas ni escaleras.',
+    texto:'La caja salió del taller del Duende Chispa. Él jura que se la robaron para culparlo. Estaba puesta casi en el techo, y en el baño no había sillas ni escaleras.',
+    pista:'La caja con trampa estaba puesta casi en el techo del baño. No había sillas ni escaleras.',
     descubre:'Duende Chispa',
     datos:{ 'Rodolfo':'Reparte las cartas de Santa. Por eso una tiene marcada su pezuña.', 'Krampus':'Sus garras rompen casi todo lo que toca.', 'Señora Claus':'Fue ella quien encontró a Santa y pidió ayuda.' } },
 
@@ -586,7 +587,7 @@ const PASOS = [
     texto:'Las pistas ya están todas. Pónganse de acuerdo y escriban un solo nombre. ¿Quién mató a Santa?',
     acusar:true, culpable:'Señora Claus' },
   { punto:-1, admin:true, titulo:'* ¡Caso resuelto!', retrato:'Señora Claus',
-    texto:'Fue la Señora Claus. Santa iba a regalarlo todo y ella no quiso perder su casa. Arrancó la página, lo durmió con la cena y amenazó al duende, que la había visto. Muchos pasaron por el patio, pero solo ella llegó con zapatos hasta el cuerpo. Ganaron el gran regalo final.' },
+    texto:'Fue la Señora Claus. Santa iba a regalarlo todo y ella no quiso perder su casa. Arrancó la página, lo durmió con la cena y usó una caja del taller para culpar al duende. Muchos pasaron por el patio, pero solo ella llegó con zapatos hasta el cuerpo. Ganaron el gran regalo final.' },
 ];
 
 // Ficha de cada sospechoso. claves: palabras que cuentan como acusarlo
@@ -725,9 +726,10 @@ function recibir(m){
   if(!nombre || lugares[nombre] !== m.de) return;
   if(m.t === 'chao'){ vivos[nombre] = false; version++; difundir(); refrescar(); return; }
   if(m.paso !== paso) return;
-  const valor = String(m.valor ?? '').slice(0,30);
+  const valor = String(m.valor ?? '').slice(0,40);
   if(m.t === 'avanzar' && !PASOS[paso]?.admin && paso >= 0 && paso+1 < PASOS.length) return ir(paso+1);
   if(m.t === 'escribe') actividad = valor ? `${nombre} escribe: ${valor}` : '';
+  if(m.t === 'avance') actividad = `${nombre}: ${valor}`;
   if(m.t === 'traduce') actividad = `${nombre} traduce la carta: ${valor}`;
   if(m.t === 'fallo') actividad = `${nombre} falló: ${valor}`;
   refrescar();
@@ -846,6 +848,16 @@ function abrirExpediente(){
   tabs[0].click();
 }
 
+// ----- Minijuegos: se conservan si cierran la ventana sin querer -----
+let panelVivo = null;
+function abrirPanel(){
+  const p = PASOS[paso], aqui = paso, clave = turno+'/'+paso;
+  if(panelVivo?.clave !== clave) panelVivo = {clave, nodo:Misiones[p.panel]({
+    listo: () => { if(paso === aqui && unido()) ir(aqui+1); },
+    avisa: t => { if(paso === aqui) avisarAdmin('avance', t); } })};
+  ventana(p.panel === 'senal' ? 'SEÑAL' : 'CAJA', 'minijuego').append(panelVivo.nodo);
+}
+
 // ----- Traductor: ordenar los 6 pedazos, leer la carta y girarla para ver el código -----
 let carta = null;                              // se conserva al cerrar la ventana; empieza de cero en cada partida
 function abrirTraductor(){
@@ -908,7 +920,7 @@ function listaJugadores(padre){
     const f = el('span', lugares[n] && vivos[n] ? 'si' : '', caja); el('i','',f); f.append(n); }); };
 }
 function mostrarSala(){
-  ++ficha; cerrarExpediente(); puntoActivo = 0; carta = null; abiertas.clear(); Object.values(senales).forEach(g => g.visible = false);
+  ++ficha; cerrarExpediente(); puntoActivo = 0; carta = null; panelVivo = null; abiertas.clear(); Object.values(senales).forEach(g => g.visible = false);
   panel.replaceChildren(); const barra = ponerBarra();
   const titulo = el('h2'), poner = t => titulo.textContent = '> '+t;
   const mandos = el('div','mandos'), pie = el('div','pie');
@@ -987,6 +999,7 @@ function mostrar(){
     ok.onclick = probar; campo.addEventListener('keydown', e => { if(e.key === 'Enter') probar(); });
     campo.addEventListener('input', () => avisarAdmin('escribe', campo.value.toUpperCase()));
   }
+  if(p.panel && !esAdmin) boton(mandos, p.entrada, 'principal', abrirPanel);
   if(p.traductor && !esAdmin) boton(mandos,'Traductor','traducir',abrirTraductor);
   if((p.codigo || p.acusar) && !esAdmin) aviso = el('p','aviso',mandos);
   if(p.boton && !esAdmin) boton(mandos, p.boton, 'principal', () => ir(paso+1));
