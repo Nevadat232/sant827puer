@@ -549,60 +549,69 @@ const PASOS = [
     texto:'Las luces de la casa parpadean. Algo se mueve en la oscuridad. Quédense quietos y esperen.' },
 
   { punto:0, senal:'primera', titulo:'Misión 1: la carta rota',
-    texto:'Se encendió una luz. Vayan a la primera habitación, busquen los 6 trozos de la carta y ármenla.', codigo:'NOCHE' },
+    texto:'Se encendió una luz. Busquen los 6 pedazos de la carta en la primera habitación. Está en otro idioma: ármenla y pásenla por el traductor.', codigo:'NOCHE', traductor:true },
   { punto:0, admin:true, titulo:'* Ganaron el regalo 1',
-    texto:'La carta es de Santa: "Mañana regalo todo lo que hay en la casa. No quedará nada". En el papel hay marcada una pezuña. Rodolfo pasa a ser sospechoso.',
-    pista:'Santa iba a regalar todo lo que hay en la casa. Alguien no quería que eso pasara.',
+    texto:'Santa iba a regalar todo lo que hay en la casa, y alguien se enteró. En una esquina de la carta quedó marcada una pezuña. Rodolfo pasa a ser sospechoso.',
+    pista:'Santa iba a regalar todo lo que hay en la casa. Alguien se enteró, y él tenía miedo.',
     descubre:'Rodolfo' },
 
   { punto:1, senal:'habitaciones', titulo:'Misión 2: la llave escondida',
     texto:'Hay una luz en las habitaciones. Busquen la llave, abran lo que está cerrado y lean la palabra que guardaba Santa.', codigo:'CARBON' },
   { punto:1, admin:true, titulo:'* Ganaron el regalo 2',
-    texto:'Era la libreta de Santa, con la lista de lo que iba a regalar. Alguien le arrancó una página con mucho cuidado, usando las manos. La llave era de la Señora Claus, pero ella dice que la perdió hace días.',
-    pista:'A la libreta de Santa le falta una página. La arrancaron con cuidado, usando las manos.',
-    descubre:'Señora Claus' },
+    texto:'Es la libreta de Santa. Lo último que se lee es: "Krampus viene esta noche a cobrar". Falta la página que sigue. La sacaron con mucho cuidado, sin dañar las demás.',
+    pista:'A la libreta de Santa le falta una página. La sacaron con mucho cuidado, sin dañar las demás.',
+    descubre:'Krampus' },
 
   { punto:1, senal:'cocina', titulo:'Misión 3: el mensaje congelado',
     texto:'Se encendió la cocina. Alguien dejó 5 letras atrapadas en hielo. Libérenlas y ordenen la palabra.', codigo:'FUEGO' },
   { punto:1, admin:true, titulo:'* Ganaron el regalo 3',
-    texto:'Fuego: el horno sigue tibio. La cena de Santa tenía algo para dormir, y quien la preparó esperó horas pegado al horno encendido. En la puerta hay un charco de agua: el Muñeco de Nieve anduvo cerca.',
-    pista:'El culpable esperó horas pegado al horno encendido, hasta que Santa se durmió.',
-    descubre:'Muñeco de Nieve',
-    datos:{ 'Rodolfo':'Reparte las cartas de Santa. Por eso una tiene marcada su pezuña.' } },
+    texto:'Fuego: el horno sigue tibio. Alguien puso algo para dormir en la cena y se quedó horas ahí, junto al calor. La Señora Claus había cocinado, pero dejó la mesa puesta y se fue a dormir. Cualquiera pudo entrar después.',
+    pista:'Le pusieron algo para dormir a la cena de Santa. El culpable se quedó horas junto al horno encendido.',
+    descubre:'Señora Claus' },
 
   { punto:2, senal:'bano', titulo:'Misión 4: la sombra en la pared',
     texto:'Vayan al baño y no prendan la luz. Algo cuelga en lo alto. Alúmbrenlo con una linterna y lean lo que aparece en la pared.', codigo:'TE VI' },
   { punto:2, admin:true, titulo:'* Ganaron el regalo 4',
-    texto:'"Te vi". Es una amenaza, hecha con cartón del taller del Duende Chispa. Él jura que no sabe nada. El culpable la colgó casi del techo, y no hay ninguna silla cerca.',
-    pista:'El culpable colgó la amenaza del baño casi del techo. No había ninguna silla cerca.',
+    texto:'"Te vi". El cartón salió del taller del Duende Chispa. Él jura que no lo hizo y que alguien lo está amenazando. Colgaba casi del techo, y en el baño no había sillas ni escaleras.',
+    pista:'El cartón del baño colgaba casi del techo. No había sillas ni escaleras.',
     descubre:'Duende Chispa',
-    datos:{ 'Señora Claus':'Tiene una mancha roja en la ropa. Dice que es mermelada.', 'Muñeco de Nieve':'Lo hicieron sin piernas. Se arrastra, y deja agua por donde pasa.' } },
+    datos:{ 'Rodolfo':'Reparte las cartas de Santa. Por eso una tiene marcada su pezuña.', 'Krampus':'Sus garras rompen casi todo lo que toca.', 'Señora Claus':'Fue ella quien encontró a Santa y pidió ayuda.' } },
 
   { punto:2, senal:'patio', boton:'Ya tenemos un nombre', titulo:'Misión 5: la escena del crimen',
-    texto:'Llegaron al patio. Hay una cadena tirada: Krampus estuvo aquí. Sus huellas, una de pezuña y otra descalza, llegan hasta la ventana y se devuelven. Junto al cuerpo hay otras huellas, y son de botas. Revisen el expediente antes de seguir.',
-    pista:'Las huellas de Krampus llegan solo hasta la ventana. Las que están junto al cuerpo son de botas.',
-    descubre:'Krampus',
-    datos:{ 'Duende Chispa':'No alcanza ni el segundo estante sin subirse a una silla.' } },
+    texto:'Llegaron al patio. Un charco delata que el Muñeco de Nieve estuvo aquí. Hay huellas por todas partes: pezuñas, pies descalzos, marcas de arrastre. Pero junto al cuerpo solo hay pisadas de zapato. Revisen el expediente antes de seguir.',
+    pista:'El patio está lleno de huellas, pero junto al cuerpo solo hay pisadas de zapato.',
+    descubre:'Muñeco de Nieve',
+    datos:{ 'Duende Chispa':'Para alcanzar algo alto siempre necesita una silla.' } },
   { punto:2, senal:'patio', titulo:'La acusación',
     texto:'Las pistas ya están todas. Pónganse de acuerdo y escriban un solo nombre. ¿Quién mató a Santa?',
     acusar:true, culpable:'Señora Claus' },
   { punto:-1, admin:true, titulo:'* ¡Caso resuelto!', retrato:'Señora Claus',
-    texto:'Fue la Señora Claus. Santa iba a regalar todo lo de la casa y ella no quiso perderlo. Arrancó la página, lo durmió con la cena y lo esperó en el patio, con las botas puestas. Krampus solo miraba por la ventana. Ganaron el gran regalo final.' },
+    texto:'Fue la Señora Claus. Santa iba a regalarlo todo y ella no quiso perder su casa. Arrancó la página, lo durmió con la cena y amenazó al duende, que la había visto. Muchos pasaron por el patio, pero solo ella llegó con zapatos hasta el cuerpo. Ganaron el gran regalo final.' },
 ];
 
 // Ficha de cada sospechoso. claves: palabras que cuentan como acusarlo
 const SOSPECHOSOS = {
   'Rodolfo': { rol:'Reno del trineo', claves:['RODOLFO','RENO'],
-    ficha:'Discutió con Santa: no quería trabajar otra Navidad. Camina en cuatro patas y tiene pezuñas.' },
+    ficha:'Discutió con Santa: no quería trabajar otra Navidad. Dice que pasó la noche en el establo.' },
   'Krampus': { rol:'Visitante de diciembre', claves:['KRAMPUS','CRAMPUS','KRANPUS','CRANPUS','KRAMPUZ'],
-    ficha:'Viejo conocido de Santa. Uno premiaba y el otro castigaba. Nunca usa zapatos: tiene un pie de cabra y otro de hombre.' },
-  'Muñeco de Nieve': { rol:'Vigilante del patio', claves:['MUNECO','NIEVE'],
-    ficha:'Fue el último en ver a Santa con vida. No soporta el calor.' },
-  'Duende Chispa': { rol:'Jefe del taller', claves:['DUENDE','CHISPA'],
-    ficha:'Santa iba a cerrar su taller. Es el más bajo de todos los duendes. Está muy nervioso.' },
+    ficha:'Viejo rival de Santa: uno premiaba y el otro castigaba. Dice que solo vino a cobrar una deuda. Nunca usa zapatos.' },
   'Señora Claus': { rol:'Dueña de casa', claves:['SENORA','SRA','CLAUS','KLAUS','ESPOSA'],
-    ficha:'Dice que durmió toda la noche y que no oyó nada. Alta, elegante y friolenta: anda con botas hasta dentro de la casa.' },
+    ficha:'Cocinó, como todas las noches. Dice que dejó la mesa puesta y se acostó temprano.' },
+  'Duende Chispa': { rol:'Jefe del taller', claves:['DUENDE','CHISPA'],
+    ficha:'Sirvió la cena. Santa iba a cerrar su taller. Es el más bajo de todos los duendes y está muy nervioso.' },
+  'Muñeco de Nieve': { rol:'Vigilante del patio', claves:['MUNECO','NIEVE'],
+    ficha:'Fue el último en ver a Santa con vida. Lo hicieron sin piernas y no soporta el calor.' },
 };
+
+// Carta de la misión 1: [como está escrita en el papel, traducción]. En orden: cuadrados 1 a 6
+const CARTA = [
+  ['Rakas ystävä,', 'Querido amigo:'],
+  ['tämä on viimeinen jouluni.', 'esta es mi última Navidad.'],
+  ['Huomenna annan pois', 'Mañana voy a regalar'],
+  ['kaiken, mitä talossa on.', 'todo lo que hay en la casa.'],
+  ['Joku on saanut sen selville', 'Alguien se enteró'],
+  ['ja minua pelottaa. Joulupukki', 'y tengo miedo. Santa'],
+];
 const simple = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().trim();
 function acusados(t){ let palabras = simple(t).split(/[^A-Z]+/);
   if(palabras.includes('SANTA') && !palabras.some(p => ['SENORA','SRA','ESPOSA'].includes(p))) palabras = [];   // 'Santa Claus' no es la Señora Claus
@@ -719,6 +728,7 @@ function recibir(m){
   const valor = String(m.valor ?? '').slice(0,30);
   if(m.t === 'avanzar' && !PASOS[paso]?.admin && paso >= 0 && paso+1 < PASOS.length) return ir(paso+1);
   if(m.t === 'escribe') actividad = valor ? `${nombre} escribe: ${valor}` : '';
+  if(m.t === 'traduce') actividad = `${nombre} traduce la carta: ${valor}`;
   if(m.t === 'fallo') actividad = `${nombre} falló: ${valor}`;
   refrescar();
 }
@@ -836,6 +846,52 @@ function abrirExpediente(){
   tabs[0].click();
 }
 
+// ----- Traductor: ordenar los 6 pedazos, leer la carta y girarla para ver el código -----
+let carta = null;                              // se conserva al cerrar la ventana; empieza de cero en cada partida
+function abrirTraductor(){
+  if(!carta || carta.turno !== turno){
+    const mezcla = [3,0,5,1,4,2];
+    carta = {turno, puestos:Array(6).fill(null), mezcla, elegido:null, girada:false};
+  }
+  const codigo = PASOS[paso].codigo, v = ventana('TRADUCTOR','traductor'), cuerpo = el('div','cuerpo',v);
+  const hoja = el('div','hoja',cuerpo), giro = el('div','giro',hoja), frente = el('div','cara frente',giro), dorso = el('div','cara dorso',giro);
+  el('span','',dorso).textContent = codigo;
+  const bandeja = el('div','bandeja',cuerpo), mandos = el('div','mandos',cuerpo);
+  const bien = i => carta.puestos[i] === i, completa = () => carta.puestos.every((_,i) => bien(i));
+  function poner(i){
+    const habia = carta.puestos[i];
+    if(completa()) return;
+    if(carta.elegido === null){ if(habia !== null && !bien(i)){ carta.puestos[i] = null; carta.elegido = habia; pintar(); } return; }
+    if(bien(i)) return;
+    carta.puestos[i] = carta.elegido; carta.elegido = null;
+    avisarAdmin('traduce', carta.puestos.filter((_,n) => bien(n)).length+' de 6');
+    pintar(i);
+  }
+  function pintar(nuevo){
+    const lista = completa(); hoja.classList.toggle('completa', lista); giro.classList.toggle('girada', carta.girada);
+    frente.replaceChildren(); CARTA.forEach(([original,traducido],i) => {
+      const n = carta.puestos[i], ok = bien(i), b = boton(frente,'','pedazo'+(n === null ? ' vacio' : ok ? ' ok' : ' mal'),() => poner(i));
+      if(n === null) b.textContent = i+1; else if(ok && i === nuevo) descifrar(b, original, traducido); else b.textContent = ok ? traducido : CARTA[n][0];
+      if(i === nuevo && !ok) b.classList.add('error');
+      b.setAttribute('aria-label', 'Cuadrado '+(i+1)); });
+    frente.inert = carta.girada; dorso.setAttribute('aria-hidden', !carta.girada);
+    bandeja.replaceChildren(); bandeja.hidden = lista;
+    carta.mezcla.filter(n => !carta.puestos.includes(n)).forEach(n => { const b = boton(bandeja, CARTA[n][0], 'pedazo suelto', () => { carta.elegido = carta.elegido === n ? null : n; pintar(); });
+      b.setAttribute('aria-pressed', carta.elegido === n); });
+    hoja.classList.toggle('esperando', carta.elegido !== null);
+    mandos.replaceChildren(); if(lista) boton(mandos, 'Girar carta', 'principal', () => { carta.girada = !carta.girada; pintar(); });
+  }
+  pintar();
+}
+// Las letras se revuelven y van quedando en español
+function descifrar(e, de, a){
+  let k = 0; const signos = '#%&/=?<>*+';
+  const sig = () => { if(!e.isConnected) return; k += 2;
+    e.textContent = a.slice(0,k)+[...de.slice(k, Math.max(a.length,k))].map(c => c === ' ' ? ' ' : signos[Math.random()*signos.length|0]).join('');
+    if(k < a.length) setTimeout(sig,45); else e.textContent = a; };
+  sig();
+}
+
 // ----- Pantallas antes de la partida -----
 let refrescar = () => {};                      // actualiza lo que cambia en vivo sin rehacer el panel
 function boton(padre, texto, clase, accion){
@@ -852,7 +908,7 @@ function listaJugadores(padre){
     const f = el('span', lugares[n] && vivos[n] ? 'si' : '', caja); el('i','',f); f.append(n); }); };
 }
 function mostrarSala(){
-  ++ficha; cerrarExpediente(); puntoActivo = 0; abiertas.clear(); Object.values(senales).forEach(g => g.visible = false);
+  ++ficha; cerrarExpediente(); puntoActivo = 0; carta = null; abiertas.clear(); Object.values(senales).forEach(g => g.visible = false);
   panel.replaceChildren(); const barra = ponerBarra();
   const titulo = el('h2'), poner = t => titulo.textContent = '> '+t;
   const mandos = el('div','mandos'), pie = el('div','pie');
@@ -931,6 +987,7 @@ function mostrar(){
     ok.onclick = probar; campo.addEventListener('keydown', e => { if(e.key === 'Enter') probar(); });
     campo.addEventListener('input', () => avisarAdmin('escribe', campo.value.toUpperCase()));
   }
+  if(p.traductor && !esAdmin) boton(mandos,'Traductor','traducir',abrirTraductor);
   if((p.codigo || p.acusar) && !esAdmin) aviso = el('p','aviso',mandos);
   if(p.boton && !esAdmin) boton(mandos, p.boton, 'principal', () => ir(paso+1));
   let pintar, vivo;
