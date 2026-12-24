@@ -58,11 +58,13 @@ function preparar(){
   const parlante = ctx.createBiquadFilter(), tope = ctx.createDynamicsCompressor();            // parlante chico: sin graves profundos ni agudos finos
   parlante.type = 'lowpass'; parlante.frequency.value = 6200; salida.connect(parlante).connect(tope).connect(ctx.destination); ctx.resume?.();
   if(ZUMBIDO) for(const [f,v] of [[60,1],[120,.6],[182,.25]]){ const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'triangle'; o.frequency.value = f; g.gain.value = ZUMBIDO*v; o.connect(g).connect(salida); o.start(); }
+  window.Musica?.iniciar(ctx, salida);
   for(const [n,a] of Object.entries(ARCHIVOS)) if(a) fetch(a).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => ctx.decodeAudioData(b)).then(b => cargados[n] = b).catch(() => {});
 }
 function tocar(nombre, n){
   if(!ctx || mudo || ctx.state !== 'running' || document.hidden) return;
   const ahora = ctx.currentTime, minimo = nombre === 'letra' ? .045 : .03; if(ahora-(ultimo[nombre] ?? -1) < minimo) return; ultimo[nombre] = ahora;
+  const pausa = {sospechoso:2.6, victoria:3, trampa:1.8}[nombre]; if(pausa) window.Musica?.bajar(pausa);
   if(cargados[nombre]){ const b = ctx.createBufferSource(); b.buffer = cargados[nombre]; b.connect(salida); b.start(); return; }
   fabricar(ctx, salida, nombre, ahora+.002, n);
 }
@@ -70,6 +72,7 @@ function tocar(nombre, n){
 function estatica(nivel, tono=220){
   if(!ctx) return; const t = ctx.currentTime;
   if(nivel === null){ if(fondo){ const f = fondo; fondo = null; f.g.gain.setTargetAtTime(0,t,.05); f.go.gain.setTargetAtTime(0,t,.05); setTimeout(() => { f.n.stop(); f.o.stop(); }, 500); } return; }
+  window.Musica?.bajar(.8);
   if(!fondo){ const n = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), o = ctx.createOscillator(), go = ctx.createGain();
     n.buffer = ruido(ctx); n.loop = true; f.type = 'bandpass'; f.Q.value = .6; g.gain.value = go.gain.value = 0; o.type = 'square'; n.connect(f).connect(g).connect(salida); o.connect(go).connect(salida); n.start(); o.start(); fondo = {n,f,g,o,go}; }
   fondo.g.gain.setTargetAtTime(.015+nivel*.17,t,.06); fondo.f.frequency.setTargetAtTime(1200+nivel*1700,t,.06); fondo.go.gain.setTargetAtTime(.012+(1-nivel)*.035,t,.06); fondo.o.frequency.setTargetAtTime(tono,t,.04);
