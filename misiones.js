@@ -10,7 +10,7 @@ const nodo = (tag, clase, padre, texto) => { const e = document.createElement(ta
 const boton = (padre, texto, clase, f) => { const b = nodo('button', clase, padre, texto); b.type = 'button'; b.onclick = f; return b; };
 const azar = n => Math.random()*n|0, espera = ms => new Promise(r => setTimeout(r,ms));
 const mezclar = l => { l = [...l]; for(let i=l.length-1;i>0;i--){ const j = azar(i+1); [l[i],l[j]] = [l[j],l[i]]; } return l; };
-const sacudir = e => { e.classList.remove('error'); void e.offsetWidth; e.classList.add('error'); };
+const sacudir = e => { Sonido.tocar('error'); e.classList.remove('error'); void e.offsetWidth; e.classList.add('error'); };
 
 // ---------- MISIÓN 3: infiltrarse en la señal ----------
 function senal({listo, avisa}){
@@ -26,7 +26,7 @@ function senal({listo, avisa}){
     const nueva = () => { orden = []; while(orden.length < SIMON_RONDAS[ronda]){ const c = azar(6); if(c !== orden.at(-1)) orden.push(c); } };
     const decir = t => info.textContent = `Ronda ${ronda+1} de ${SIMON_RONDAS.length}${t ? ' · '+t : ''}`;
     const teclas = COLORES.map((c,i) => { const b = boton(placa,'','color '+c,() => tocar(i)); b.setAttribute('aria-label',c); return b; });
-    const encender = (i,ms) => { teclas[i].classList.add('luz'); setTimeout(() => teclas[i].classList.remove('luz'),ms); };
+    const encender = (i,ms) => { Sonido.tocar('color',i); teclas[i].classList.add('luz'); setTimeout(() => teclas[i].classList.remove('luz'),ms); };
     async function mostrar(){
       puede = false; van = 0; ver.disabled = true; ver.textContent = 'Repetir'; placa.classList.add('mirando'); decir('Miren');
       await espera(600); for(const c of orden){ encender(c,SIMON_RITMO*.62); await espera(SIMON_RITMO); }
@@ -36,7 +36,7 @@ function senal({listo, avisa}){
       if(!puede) return; encender(i,220);
       if(i !== orden[van]){ puede = false; ver.disabled = true; sacudir(placa); decir('Error'); avisa('falló el panel 1'); await espera(900); return mostrar(); }
       if(++van < orden.length) return decir(`${van} de ${orden.length}`);
-      puede = false; ver.disabled = true; decir('Correcto'); placa.classList.add('bien'); await espera(900); placa.classList.remove('bien');
+      puede = false; ver.disabled = true; decir('Correcto'); Sonido.tocar('exito'); placa.classList.add('bien'); await espera(900); placa.classList.remove('bien');
       if(++ronda < SIMON_RONDAS.length){ avisa(`panel 1, ronda ${ronda+1}`); nueva(); return mostrar(); }
       avisa('pasó el panel 1'); zona.replaceChildren(); onda();
     }
@@ -51,15 +51,16 @@ function senal({listo, avisa}){
     const frec = control('Frecuencia',1,9,.1,1), alto = control('Potencia',10,44,.5,12);
     const mf = 3.5+Math.random()*4.5, ma = 24+Math.random()*18; let firme = 0, fin = false, t = 0;
     const cuadro = () => {
-      if(fin) return; setTimeout(cuadro,60); if(!c.isConnected) return; t += .06;
+      if(fin) return; setTimeout(cuadro,60); if(!c.isConnected) return Sonido.estatica(null); t += .06;
       const df = Math.abs(frec.value-mf), da = Math.abs(alto.value-ma), calza = Math.max(0,1-df/2.4-da/40), bien = df <= .22 && da <= 2.6;
+      Sonido.estatica(1-calza, bien ? 660 : 120+frec.value*40);
       firme = bien ? firme+60 : Math.max(0,firme-120);
       g.fillStyle = '#050c07'; g.fillRect(0,0,220,96); g.fillStyle = '#132a16'; for(let x=0;x<220;x+=20) g.fillRect(x,0,1,96); for(let y=8;y<96;y+=20) g.fillRect(0,y,220,1);
       const trazar = (f,a,color,ruido,gr) => { g.fillStyle = color; for(let x=0;x<220;x++){ const y = 48+Math.sin(x/220*Math.PI*2*f+t*3)*a+(Math.random()-.5)*ruido, y2 = 48+Math.sin((x+1)/220*Math.PI*2*f+t*3)*a;
         g.fillRect(x,Math.round(Math.min(y,y2)),1,Math.max(gr,Math.round(Math.abs(y2-y)))); } };
       trazar(mf,ma,'#3f7a3a',(1-calza)*7,3); trazar(+frec.value,+alto.value,bien ? '#e9ffd6' : '#ffb08a',0,2);
       info.textContent = bien ? 'Señal fija. No la suelten...' : `Señal ${Math.round(calza*88)}%`; info.style.setProperty('--n', bien ? .88+.12*Math.min(1,firme/1800) : calza*.88);
-      if(firme >= 1800){ fin = true; focos[1].className = 'si'; frec.disabled = alto.disabled = true; titulo.textContent = 'Acceso concedido'; info.textContent = 'Recibiendo mensaje...'; info.style.setProperty('--n',1); avisa('entró en la señal'); setTimeout(listo,1300); }
+      if(firme >= 1800){ fin = true; Sonido.estatica(null); Sonido.tocar('exito'); focos[1].className = 'si'; frec.disabled = alto.disabled = true; titulo.textContent = 'Acceso concedido'; info.textContent = 'Recibiendo mensaje...'; info.style.setProperty('--n',1); avisa('entró en la señal'); setTimeout(listo,1300); }
     };
     cuadro();
   }
@@ -104,16 +105,16 @@ function caja({listo, avisa}){
     let queda = CAJA_SEGUNDOS, etapa = 0, viva = true, antes = performance.now();
     const pintarHora = () => { const s = Math.max(0,Math.ceil(queda)); hora.textContent = (s/60|0)+':'+String(s%60).padStart(2,'0'); cab.classList.toggle('poco', s <= 30); };
     const fallar = () => { queda -= CAJA_CASTIGO; sacudir(zona); pintarHora(); avisa(`se equivocó en la cerradura ${etapa+1}`); };
-    const seguir = () => { focos[etapa].className = 'si'; etapa++; avisa(`abrió ${etapa} de 3 cerraduras`); zona.replaceChildren();
+    const seguir = () => { Sonido.tocar('exito'); focos[etapa].className = 'si'; etapa++; avisa(`abrió ${etapa} de 3 cerraduras`); zona.replaceChildren();
       if(etapa === 3){ viva = false; cab.classList.remove('poco'); nodo('h3','abierta',zona,'Caja abierta'); return setTimeout(listo,1400); } etapas[etapa](); focos[etapa].className = 'activo'; };
-    const tic = () => { if(!viva) return; setTimeout(tic,250); const n = performance.now(), dt = (n-antes)/1000; antes = n; if(!raiz.isConnected) return; queda -= dt; pintarHora();
-      if(queda <= 0){ viva = false; avisa('se le acabó el tiempo'); zona.replaceChildren(); cab.classList.remove('poco'); nodo('h3','abierta',zona,'La trampa se activó'); boton(zona,'Intentar de nuevo','principal',abrir); } };
+    const tic = () => { if(!viva) return; setTimeout(tic,250); const n = performance.now(), dt = (n-antes)/1000; antes = n; if(!raiz.isConnected) return; const seg = Math.ceil(queda); queda -= dt; pintarHora(); if(Math.ceil(queda) !== seg && queda > 0) Sonido.tocar(queda <= 30 ? 'alarma' : 'tic');
+      if(queda <= 0){ viva = false; Sonido.tocar('trampa'); avisa('se le acabó el tiempo'); zona.replaceChildren(); cab.classList.remove('poco'); nodo('h3','abierta',zona,'La trampa se activó'); boton(zona,'Intentar de nuevo','principal',abrir); } };
 
     function cables(){
       zona.replaceChildren(); nodo('p','numero',zona,'Cerradura 1');
       const TODOS = ['rojo','azul','amarillo','verde','blanco'], hay = Array.from({length:5},() => TODOS[azar(5)]), bien = cableCorrecto(hay); let ya = false;
       const lista = nodo('div','cables',zona);
-      hay.forEach((c,i) => { const b = boton(lista,'','cable '+c,async () => { if(ya) return; ya = true; b.classList.add('cortado'); await espera(500);
+      hay.forEach((c,i) => { const b = boton(lista,'','cable '+c,async () => { if(ya) return; ya = true; Sonido.tocar('corte'); b.classList.add('cortado'); await espera(500);
         if(i === bien) return seguir(); fallar(); await espera(450); if(viva) cables(); }); nodo('span','',b,c); nodo('i','',b); });
     }
     function simbolos(){
@@ -128,7 +129,7 @@ function caja({listo, avisa}){
       zona.replaceChildren(); nodo('p','numero',zona,'Cerradura 3');
       const color = Object.keys(LUCES)[azar(4)], est = [0,0,0,0];
       const l = nodo('div','ampolleta '+color,zona); nodo('span','',l,'Luz '+color);
-      const f = nodo('div','palancas',zona); est.forEach((_,i) => { const b = boton(f,'','',() => { est[i] ^= 1; b.classList.toggle('arriba',!!est[i]); b.setAttribute('aria-pressed',!!est[i]); }); b.setAttribute('aria-label','Palanca '+(i+1)); b.setAttribute('aria-pressed',false); nodo('i','',b); });
+      const f = nodo('div','palancas',zona); est.forEach((_,i) => { const b = boton(f,'','',() => { est[i] ^= 1; Sonido.tocar('palanca'); b.classList.toggle('arriba',!!est[i]); b.setAttribute('aria-pressed',!!est[i]); }); b.setAttribute('aria-label','Palanca '+(i+1)); b.setAttribute('aria-pressed',false); nodo('i','',b); });
       boton(zona,'Abrir','principal',() => { if(!viva || etapa !== 2) return; est.join() === LUCES[color].join() ? seguir() : fallar(); });
     }
     const etapas = [cables,simbolos,palancas]; cables(); focos[0].className = 'activo'; pintarHora(); tic(); avisa('empezó a abrir la caja');
