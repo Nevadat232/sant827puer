@@ -456,8 +456,20 @@ controls.minPolarAngle = .25; controls.maxPolarAngle = 1.0;
 const panel = document.getElementById('panel');
 let vistaCerca = false, vuelo = null;      // vuelo: movimiento suave de la cámara
 const LIMITES_MAPA = {minAzimuthAngle:-.45, maxAzimuthAngle:.45, minPolarAngle:.25, maxPolarAngle:1.0, autoRotate:false};
-const posMapa = new THREE.Vector3(0, Math.sin(.93), Math.cos(.93)), centroMapa = new THREE.Vector3();
-let distMapa = 0;
+const DIR_MAPA = new THREE.Vector3(0, Math.sin(.93), Math.cos(.93)), posMapa = new THREE.Vector3(), centroMapa = new THREE.Vector3();
+// La cámara encuadra solo la parte donde se está jugando: [x1, y1, x2, y2] en píxeles del plano
+const TODA_LA_CASA = [90,19,299,480], PARTE_INICIAL = [90,181,299,480];
+let foco = PARTE_INICIAL, distMapa = 0;
+function distanciaPara([x1,y1,x2,y2], centro, w, h, libre, arriba){
+  const prueba = new THREE.PerspectiveCamera(camera.fov, w/h, .1, 200), esquinas = [];
+  for(const x of [X(x1)-.3,X(x2)+.3]) for(const y of [-.2,1.1]) for(const z of [Z(y1)-.3,Z(y2)+.3]) esquinas.push(new THREE.Vector3(x,y,z));
+  const topeX = .99*libre/w, topeY = 1 - 2*arriba/h; let d = 6;
+  for(; d<120; d+=.2){
+    prueba.position.copy(DIR_MAPA).multiplyScalar(d).add(centro); prueba.lookAt(centro); prueba.updateMatrixWorld();
+    if(esquinas.every(e=>{const p=e.clone().project(prueba); return Math.abs(p.x)<topeX && p.y<topeY && p.y>-.99;})) break;
+  }
+  return d;
+}
 
 // Calcula la distancia para que el mapa completo quepa en cualquier pantalla
 function encuadrar(){
@@ -470,26 +482,31 @@ function encuadrar(){
   if(libre < w) camera.setViewOffset(w,h,(w-libre)/2,0,w,h); else camera.clearViewOffset();
   camera.updateProjectionMatrix();
 
-  const prueba = new THREE.PerspectiveCamera(camera.fov, w/h, .1, 200), dir = posMapa.clone().normalize();
-  const esquinas = [];
-  for(const x of [-4.1,4.1]) for(const y of [-.4,1.1]) for(const z of [-8.2,8.2]) esquinas.push(new THREE.Vector3(x,y,z));
-  const topeX = .97*libre/w, topeY = 1 - 2*(ancha && h > 500 ? 14 : 62)/h;
-  let d = 10;
-  for(; d<120; d+=.25){
-    prueba.position.copy(dir).multiplyScalar(d); prueba.lookAt(0,0,0); prueba.updateMatrixWorld();
-    if(esquinas.every(e=>{const p=e.clone().project(prueba); return Math.abs(p.x)<topeX && p.y<topeY && p.y>-.98;})) break;
-  }
-  distMapa = d; posMapa.copy(dir).multiplyScalar(d);
+  const arriba = ancha && h > 500 ? 14 : 58;
+  centroMapa.set(0, 0, Z((foco[1]+foco[3])/2));
+  distMapa = distanciaPara(foco, centroMapa, w, h, libre, arriba);
+  const lejos = distanciaPara(TODA_LA_CASA, new THREE.Vector3(), w, h, libre, arriba);
+  posMapa.copy(DIR_MAPA).multiplyScalar(distMapa).add(centroMapa);
   if(!vistaCerca && !vuelo){                                    // de cerca no se mueve la cámara
-    if(camera.position.lengthSq() < .01) camera.position.copy(posMapa);
-    controls.minDistance = d*.45; controls.maxDistance = d*1.2;
-    camera.position.setLength(d); controls.update();            // conserva el giro que eligió el jugador
+    if(camera.position.lengthSq() < .01){ camera.position.copy(posMapa); controls.target.copy(centroMapa); }
+    controls.minDistance = distMapa*.45; controls.maxDistance = Math.max(distMapa,lejos)*1.15;      // alejando con los dedos se ve la casa completa
+    camera.position.sub(controls.target).setLength(distMapa).add(controls.target); controls.update();            // conserva el giro que eligió el jugador
   }
   renderer.render(scene,camera);                                // evita un parpadeo al cambiar de tamaño
 }
 Object.assign(controls, LIMITES_MAPA);
 addEventListener('resize', encuadrar); encuadrar();
 
+// Lleva la cámara a la zona de la misión, incluyendo a los jugadores
+function enfocar(p, vistos){
+  const zona = vistos.filter(x => x.senal).at(-1)?.senal;
+  let nuevo = PARTE_INICIAL;
+  if(p && p.punto < 0) nuevo = TODA_LA_CASA;
+  else if(zona){ const ys = ZONAS[zona].flatMap(r => [r[1],r[3]]), py = MISIONES[p.punto][1]; nuevo = [90, Math.min(...ys,py-22), 299, Math.max(...ys,py+22)]; nuevo[1] = Math.max(19, Math.min(nuevo[1], nuevo[3]-170)); }
+  if(nuevo.join() === foco.join()) return;
+  foco = nuevo; encuadrar();
+  if(!vistaCerca) volar(posMapa, centroMapa, () => { Object.assign(controls, LIMITES_MAPA); encuadrar(); });
+}
 function volar(pos, mira, alLlegar){
   controls.enabled = false;
   vuelo = {ini:performance.now(), p0:camera.position.clone(), m0:controls.target.clone(), pos, mira, alLlegar};
@@ -925,7 +942,7 @@ function listaJugadores(padre){
     const f = el('span', lugares[n] && vivos[n] ? 'si' : '', caja); el('i','',f); f.append(n); }); };
 }
 function mostrarSala(){
-  ++ficha; cerrarExpediente(); puntoActivo = 0; carta = null; panelVivo = null; abiertas.clear(); Object.values(senales).forEach(g => g.visible = false);
+  ++ficha; cerrarExpediente(); puntoActivo = 0; enfocar(null, []); carta = null; panelVivo = null; abiertas.clear(); Object.values(senales).forEach(g => g.visible = false);
   panel.replaceChildren(); const barra = ponerBarra();
   const titulo = el('h2'), poner = t => titulo.textContent = '> '+t;
   const mandos = el('div','mandos'), pie = el('div','pie');
@@ -970,7 +987,7 @@ function mostrar(){
   if(pantalla !== 'juego' || paso < 0 || !unido()) return mostrarSala();
   const p = PASOS[paso], token = ++ficha, esAdmin = rol === 'admin'; saltar = false;
   cerrarExpediente();
-  puntoActivo = p.punto;
+  puntoActivo = p.punto; enfocar(p, PASOS.slice(0,paso+1));
   if(p.senal && !p.descubre) Sonido.tocar('luz'); else if(p.admin && paso > 1) Sonido.tocar('exito');
   // Reconstruir el mapa según lo avanzado
   abiertas.clear();
