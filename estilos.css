@@ -54,6 +54,11 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:8;bac
 #panel .sosp.nuevo b{padding:0 8px;animation:nuevo .5s steps(1) 6}
 #panel .sosp:active{background:var(--verde);color:var(--fondo)}
 @keyframes nuevo{50%{background:var(--verde);color:var(--fondo);text-shadow:none}}
+#panel .medidor{display:flex;align-items:center;gap:10px;margin:0 0 10px;font-size:20px;line-height:1;letter-spacing:.05em}
+#panel .medidor i{flex:1;height:16px;padding:2px;border:2px solid var(--tenue);
+  background:repeating-linear-gradient(90deg,transparent 0 8px,var(--fondo) 8px 10px) content-box,linear-gradient(var(--verde),var(--verde)) 0/var(--n,0%) 100% no-repeat content-box}
+#panel .medidor b{min-width:4ch;text-align:right;font-weight:400;font-size:23px;color:#c9f5a4}
+#panel .medidor.sube i{border-color:var(--verde);box-shadow:0 0 12px rgba(160,240,110,.5)}
 #panel h2{margin:0 0 6px;font-size:29px;line-height:1;font-weight:400;text-transform:uppercase;letter-spacing:.03em;color:#c9f5a4;text-wrap:balance}
 #panel p{margin:4px 0}
 #panel .r{visibility:hidden}
@@ -250,7 +255,7 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:8;bac
 @media (max-width:350px){#panel{font-size:21px}#panel h2{font-size:26px}}
 @media (max-height:720px) and (max-aspect-ratio:1/1){ /* celulares chicos: todo cabe sin deslizar */
   #panel{font-size:20px;line-height:1.05;max-height:64vh;max-height:64dvh}
-  #panel h2{font-size:24px} #panel .aviso{font-size:18px} #panel .sosp{margin-bottom:7px;min-height:38px}
+  #panel .medidor{margin-bottom:7px;font-size:18px} #panel .medidor i{height:11px} #panel h2{font-size:24px} #panel .aviso{font-size:18px} #panel .sosp{margin-bottom:7px;min-height:38px}
   #panel .mandos{margin-top:8px} #panel .opciones{gap:7px} #panel .opciones button{min-height:42px} #panel .pie button{min-height:34px}
 }
 @media (prefers-reduced-motion:reduce){#escena,#grano,#panel .mandos.error,.ventana{animation:none}}
