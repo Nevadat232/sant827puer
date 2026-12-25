@@ -557,6 +557,7 @@ function parpadear(t){
 //  admin: true = los jugadores esperan y solo el admin puede continuar
 //  codigo: palabra que deben escribir (da igual mayúsculas, tildes y espacios)
 //  panel: minijuego de misiones.js ('senal' o 'caja') · entrada: texto de su botón
+//  avance: % del regalo que llevan al llegar a ese paso (100 = lo ganaron)
 //  descubre: sospechoso que aparece en ese paso
 //  pista: se guarda en el expediente · datos: suma información a un sospechoso ya descubierto
 // =====================================================================
@@ -568,28 +569,28 @@ const PASOS = [
 
   { punto:0, senal:'primera', titulo:'Misión 1: la carta rota',
     texto:'Se encendió una luz. Busquen los 6 pedazos de la carta en la primera habitación. Está en otro idioma: ármenla y pásenla por el traductor.', codigo:'NOCHE', traductor:true },
-  { punto:0, admin:true, titulo:'* Ganaron el regalo 1',
+  { punto:0, admin:true, titulo:'* Misión 1 completada', avance:20,
     texto:'Santa iba a regalar todo lo que hay en la casa, y alguien se enteró. En una esquina de la carta quedó marcada una pezuña. Rodolfo pasa a ser sospechoso.',
     pista:'Santa iba a regalar todo lo que hay en la casa. Alguien se enteró, y él tenía miedo.',
     descubre:'Rodolfo' },
 
   { punto:1, senal:'habitaciones', titulo:'Misión 2: la llave escondida',
     texto:'Hay una luz en las habitaciones. Busquen la llave, abran lo que está cerrado y lean la palabra que guardaba Santa.', codigo:'CARBON' },
-  { punto:1, admin:true, titulo:'* Ganaron el regalo 2',
+  { punto:1, admin:true, titulo:'* Misión 2 completada', avance:40,
     texto:'Es la libreta de Santa. Lo último que se lee es: "Krampus viene esta noche a cobrar". Falta la página que sigue. La sacaron con mucho cuidado, sin dañar las demás.',
     pista:'A la libreta de Santa le falta una página. La sacaron con mucho cuidado, sin dañar las demás.',
     descubre:'Krampus' },
 
   { punto:1, senal:'cocina', titulo:'Misión 3: la señal',
     texto:'Se encendió la cocina. Alguien transmite desde aquí. Infíltrense en la señal: la protegen 2 paneles de seguridad.', panel:'senal', entrada:'Infiltrarse' },
-  { punto:1, admin:true, titulo:'* Ganaron el regalo 3',
+  { punto:1, admin:true, titulo:'* Misión 3 completada', avance:60,
     texto:'Interceptaron un mensaje, con la voz distorsionada: "Ya comió lo que le puse. Llevo horas aquí, junto al horno encendido, esperando que se duerma". La Señora Claus había cocinado, pero dejó la mesa puesta y se fue a dormir. Cualquiera pudo entrar después.',
     pista:'Le pusieron algo para dormir a la cena de Santa. El culpable se quedó horas junto al horno encendido.',
     descubre:'Señora Claus' },
 
   { punto:2, senal:'bano', titulo:'Misión 4: la caja con trampa',
     texto:'En el baño hay una caja con trampa. Uno entra con ella y el otro se queda afuera, con el manual. Cierren la puerta y háblense: no pueden ver la pantalla del otro.', panel:'caja', entrada:'Abrir la caja' },
-  { punto:2, admin:true, titulo:'* Ganaron el regalo 4',
+  { punto:2, admin:true, titulo:'* Misión 4 completada', avance:80,
     texto:'La caja salió del taller del Duende Chispa. Él jura que se la robaron para culparlo. Estaba puesta casi en el techo, y en el baño no había sillas ni escaleras.',
     pista:'La caja con trampa estaba puesta casi en el techo del baño. No había sillas ni escaleras.',
     descubre:'Duende Chispa',
@@ -603,8 +604,8 @@ const PASOS = [
   { punto:2, senal:'patio', titulo:'La acusación',
     texto:'Las pistas ya están todas. Pónganse de acuerdo y escriban un solo nombre. ¿Quién mató a Santa?',
     acusar:true, culpable:'Señora Claus' },
-  { punto:-1, admin:true, titulo:'* ¡Caso resuelto!', retrato:'Señora Claus',
-    texto:'Fue la Señora Claus. Santa iba a regalarlo todo y ella no quiso perder su casa. Arrancó la página, lo durmió con la cena y usó una caja del taller para culpar al duende. Muchos pasaron por el patio, pero solo ella llegó con zapatos hasta el cuerpo. Ganaron el gran regalo final.' },
+  { punto:-1, admin:true, titulo:'* ¡Caso resuelto!', retrato:'Señora Claus', avance:100,
+    texto:'Fue la Señora Claus. Santa iba a regalarlo todo y ella no quiso perder su casa. Arrancó la página, lo durmió con la cena y usó una caja del taller para culpar al duende. Muchos pasaron por el patio, pero solo ella llegó con zapatos hasta el cuerpo. Llegaron al 100%: cada uno ganó su regalo.' },
 ];
 
 // Ficha de cada sospechoso. claves: palabras que cuentan como acusarlo
@@ -942,7 +943,7 @@ function listaJugadores(padre){
     const f = el('span', lugares[n] && vivos[n] ? 'si' : '', caja); el('i','',f); f.append(n); }); };
 }
 function mostrarSala(){
-  ++ficha; cerrarExpediente(); puntoActivo = 0; enfocar(null, []); carta = null; panelVivo = null; abiertas.clear(); Object.values(senales).forEach(g => g.visible = false);
+  ++ficha; cerrarExpediente(); puntoActivo = 0; avanceVisto = 0; enfocar(null, []); carta = null; panelVivo = null; abiertas.clear(); Object.values(senales).forEach(g => g.visible = false);
   panel.replaceChildren(); const barra = ponerBarra();
   const titulo = el('h2'), poner = t => titulo.textContent = '> '+t;
   const mandos = el('div','mandos'), pie = el('div','pie');
@@ -983,6 +984,7 @@ function mostrarSala(){
   }
 }
 
+let avanceVisto = 0;
 function mostrar(){
   if(pantalla !== 'juego' || paso < 0 || !unido()) return mostrarSala();
   const p = PASOS[paso], token = ++ficha, esAdmin = rol === 'admin'; saltar = false;
@@ -1000,6 +1002,14 @@ function mostrar(){
   abrir.append('SOSPECHOSOS'); el('b','',abrir).textContent = hallados.length || '???'; abrir.disabled = !hallados.length;
   abrir.onclick = () => abrirExpediente();
   if(p.descubre || p.pista) abrir.classList.add('nuevo');
+  // Barra del regalo: sube al completar cada misión
+  const meta = PASOS.slice(0,paso+1).reduce((a,x) => x.avance ?? a, 0), previo = Math.min(avanceVisto, meta); avanceVisto = meta;
+  const medidor = el('div','medidor'); el('span','',medidor).textContent = 'REGALO';
+  const tira = el('i','',medidor), cifra = el('b','',medidor);
+  const ponerAvance = n => { tira.style.setProperty('--n', n+'%'); cifra.textContent = n+'%'; };
+  const subirAvance = () => { if(previo === meta || token !== ficha) return; medidor.classList.add('sube'); let n = previo;
+    const sig = () => { if(token !== ficha) return; ponerAvance(++n); Sonido.tocar('letra'); if(n < meta) setTimeout(sig,55); else medidor.classList.remove('sube'); }; sig(); };
+  ponerAvance(previo);
   const titulo = el('h2'), texto = el('p','texto'), mandos = el('div','mandos'), pie = el('div','pie');
   mandos.style.visibility = 'hidden';
   let aviso;
@@ -1047,7 +1057,7 @@ function mostrar(){
   (async () => {
     if(p.descubre || p.retrato) await presentar(p.descubre || p.retrato, p.retrato ? 'Caso cerrado' : 'Nuevo sospechoso', token);
     if(token !== ficha) return;
-    saltar = false;
+    saltar = false; subirAvance();
     await escribir(titulo, '> '+p.titulo, token, 32); quitarCursor(titulo);
     await pausa(220);
     await escribir(texto, p.texto, token);
